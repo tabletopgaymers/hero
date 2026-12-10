@@ -1,10 +1,12 @@
 <x-guest-layout>
 	<div class="main-content">
 		<h2 class="text-2xl font-bold text-seance-800 mb-4">Thanks for Signing Up!</h2>
-		<p class="text-seance-700 text-base">
-			Before getting started, please verify your email address by clicking on the link we just emailed to you.
-			If you didn't receive the email, we will gladly send you another.
-		</p>
+		@unless (session('warning'))
+			<p class="text-seance-700 text-base">
+				Before getting started, please verify your email address by clicking on the link we just emailed to you.
+				If you didn't receive the email, we will gladly send you another.
+			</p>
+		@endunless
 
 		@if (session('status') == 'verification-link-sent')
 			<div class="my-6 font-medium text-base text-green-600">
