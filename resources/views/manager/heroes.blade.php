@@ -69,10 +69,12 @@
 								{{ $hero->is_active ? 'Deactivate' : 'Activate' }}
 							</button>
 						</form>--}}
-						<form action="{{ route('manager.heroes.sendPasswordReset', $hero->id) }}" method="POST" class="inline">
-							@csrf
-							<button type="submit" class="text-yellow-600 hover:text-yellow-900">Send Password Reset</button>
-						</form>
+						@if (Auth::user()->hasRole('manager'))
+							<form action="{{ route('manager.heroes.sendPasswordReset', $hero->id) }}" method="POST" class="inline">
+								@csrf
+								<button type="submit" class="text-yellow-600 hover:text-yellow-900">Send Password Reset</button>
+							</form>
+						@endif
 					</td>
 				</tr>
 			@endforeach
