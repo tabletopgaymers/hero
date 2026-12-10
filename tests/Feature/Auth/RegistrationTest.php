@@ -2,7 +2,16 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\User;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
+use Spatie\Permission\Exceptions\RoleDoesNotExist;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -18,14 +27,66 @@ class RegistrationTest extends TestCase
 
 	public function test_new_users_can_register(): void
 	{
+		Notification::fake();
+
+		$this->assertSame(1, Role::query()->where(['name' => 'hero', 'guard_name' => 'web'])->count());
+		$testTransactionLevel = DB::transactionLevel();
+		Event::listen(Registered::class, function (Registered $event) use ($testTransactionLevel): void {
+			$this->assertSame($testTransactionLevel, DB::transactionLevel());
+			$this->assertTrue($event->user->hasRole('hero', 'web'));
+		});
+
 		$response = $this->post('/register', [
-			'name' => 'Test User',
-			'email' => 'test@example.com',
+			'email' => 'registration@example.test',
 			'password' => 'password',
 			'password_confirmation' => 'password',
 		]);
 
-		$this->assertAuthenticated();
-		$response->assertRedirect(route('dashboard', absolute: FALSE));
+		$response->assertRedirect(route('quests.index', absolute: FALSE));
+		$user = User::query()->sole();
+		$this->assertAuthenticatedAs($user);
+		$this->assertNull($user->email_verified_at);
+		$this->assertTrue($user->hasRole('hero', 'web'));
+		Notification::assertSentToTimes($user, VerifyEmail::class, 1);
+
+		$verification = Notification::sent($user, VerifyEmail::class)->sole();
+		Auth::logout();
+		$loginSessionKey = Auth::guard()->getName();
+
+		$this->get($verification->toMail($user)->actionUrl)
+			->assertRedirect(route('email.verified'))
+			->assertSessionMissing($loginSessionKey);
+
+		$this->assertTrue($user->fresh()->hasVerifiedEmail());
+		$this->assertGuest();
+		$this->get(route('email.verified'))
+			->assertSee(route('sign-in'))
+			->assertSee('Sign In');
+	}
+
+	public function test_registration_rolls_back_when_the_default_role_is_missing(): void
+	{
+		Event::fake([Registered::class]);
+		Notification::fake();
+		$this->withoutExceptionHandling();
+		Role::findByName('hero', 'web')->delete();
+
+		try
+		{
+			$this->post('/register', [
+				'email' => 'registration-rollback@example.test',
+				'password' => 'password',
+				'password_confirmation' => 'password',
+			]);
+
+			$this->fail('Expected registration to fail without the default role.');
+		}
+		catch (RoleDoesNotExist)
+		{
+			$this->assertDatabaseMissing('users', ['email' => 'registration-rollback@example.test']);
+			$this->assertGuest();
+			Event::assertNotDispatched(Registered::class);
+			Notification::assertNothingSent();
+		}
 	}
 }

@@ -73,30 +73,26 @@ The application is developed on Windows machines running:
 
 ## Project Setup Instructions
 
-To set up the project locally:
+For a local install, use PHP 8.3 or later, Composer, and Node.js with npm. The default database uses PDO SQLite for a quick onboarding check. Use PDO MySQL with a private local MariaDB database to exercise all manager tools.
 
-1. Clone the repository:
-    ```sh
-    git clone https://github.com/tg-justin/hero.git
-    cd hero
-    ```
+Download and extract the checkout, or clone it:
 
-2. Install dependencies:
-    ```sh
-    composer install
-    npm install
-    ```
+```sh
+git clone https://github.com/tabletopgaymers/hero.git
+cd hero
+```
 
-3. Set up the environment variables:
-    ```sh
-    cp .env.example .env
-    php artisan key:generate
-    ```
+From the checkout, run:
 
-4. Run the application:
-    ```sh
-    php artisan serve
-    ```
+```sh
+composer setup
+```
+
+Setup installs PHP dependencies, then creates a local `.env` from `.env.example` if needed and checks its syntax. It then discovers Laravel packages, installs JavaScript dependencies, builds the frontend, generates a missing application key, and runs migrations. The default SQLite file is `database/database.sqlite`. To use MariaDB, create an empty local database and set its connection in `.env` before running setup. Setup uses the configured database and keeps any existing application key and accounts. For an existing checkout, use `APP_ENV=local` and clear any existing Laravel configuration cache first.
+
+To create the first administrator in the same run, copy `.env.example` to `.env` if needed, then uncomment and set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` before running `composer setup`. Keep both values in the ignored local environment file. Use single quotes around a password with spaces, a hash sign, or a dollar sign. If it contains a single quote, use double quotes and escape literal double quotes, backslashes, and dollar signs with a backslash. Setup skips administrator creation when either setting is empty or the email already belongs to a user.
+
+Open the Herd site's URL, or run `php artisan serve` and visit http://localhost:8000. Set `APP_URL` in `.env` to match the URL you use.
 
 ## Contribution Guidelines
 

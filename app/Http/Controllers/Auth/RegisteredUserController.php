@@ -8,11 +8,13 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Carbon\CarbonTimeZone;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class RegisteredUserController extends Controller
 {
@@ -30,24 +32,24 @@ class RegisteredUserController extends Controller
 			// 'timezone' => ['required', 'string', 'max:255'], // Validate the timezone field
 		]);
 
-		$user = User::create([
+		$user = DB::transaction(fn () => User::create([
 			'name' => 'Commoner ' . mt_rand(100000, 999999),
 			'email' => $request->email,
 			'password' => Hash::make($request->password),
-			'email_verified_at' => NOW(),
-			'timezone' => 'UTC', // Save the selected timezone
-		]);
+			'timezone' => 'UTC',
+		]));
 
-		// $user = User::create([
-		// 	'name' => $request->name,
-		// 	'email' => $request->email,
-		// 	'pronouns' => $request->pronouns,
-		// 	'password' => Hash::make($request->password),
-		// 	'email_verified_at' => NOW(),
-		// 	'timezone' => $request->timezone ?? 'UTC', // Save the selected timezone
-		// ]);
+		$verificationMailFailed = false;
 
-		event(new Registered($user));
+		try
+		{
+			event(new Registered($user));
+		}
+		catch (TransportExceptionInterface $exception)
+		{
+			report($exception);
+			$verificationMailFailed = true;
+		}
 
 		Auth::login($user);
 
@@ -55,6 +57,12 @@ class RegisteredUserController extends Controller
 			->causedBy(auth()->user()) // Optional: associate the activity with a user
 			->performedOn($user) // Optional: associate the activity with an Eloquent model
 			->log('User registered');
+
+		if ($verificationMailFailed)
+		{
+			return redirect()->route('verification.notice')
+				->with('warning', 'Your account was created, but we could not send the verification email. Select Resend Verification Email to try again.');
+		}
 
 		return redirect(route('quests.index', absolute: FALSE));
 	}

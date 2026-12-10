@@ -49,6 +49,15 @@
 		}
 	},
 	"scripts": {
+		"setup": [
+			"Composer\\Config::disableProcessTimeout",
+			"@composer install --no-interaction --prefer-dist --no-scripts",
+			"@php scripts/prepare-local-environment.php",
+			"@composer run-script post-autoload-dump --no-interaction",
+			"npm install --no-package-lock --no-audit --no-fund",
+			"npm run build",
+			"@php artisan hero:setup-local --no-interaction"
+		],
 		"post-autoload-dump": [
 			"Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
 			"@php artisan package:discover --ansi"

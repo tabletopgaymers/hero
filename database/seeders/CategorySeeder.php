@@ -20,7 +20,7 @@ class CategorySeeder extends Seeder
 
 		foreach ($categories as $categoryData)
 		{
-			Category::create($categoryData);
+			Category::query()->firstOrCreate(['name' => $categoryData['name']], $categoryData);
 		}
 	}
 }

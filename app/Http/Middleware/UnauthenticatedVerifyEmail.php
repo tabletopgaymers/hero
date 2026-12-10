@@ -4,9 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Support\Facades\Auth;
-use App\Models\User;
 
 class UnauthenticatedVerifyEmail
 {
@@ -19,11 +17,22 @@ class UnauthenticatedVerifyEmail
 	 */
 	public function handle(Request $request, Closure $next): mixed
 	{
-		if (!Auth::check() && $request->route('id') && $request->route('hash'))
+		$guard = Auth::guard();
+
+		if ($guard->check() || !$request->route('id') || !$request->route('hash'))
 		{
-			$user = User::findOrFail($request->route('id'));
-			Auth::login($user);
+			return $next($request);
 		}
-		return $next($request);
+
+		abort_unless($guard->onceUsingId($request->route('id')), 404);
+
+		try
+		{
+			return $next($request);
+		}
+		finally
+		{
+			$guard->forgetUser();
+		}
 	}
 }
