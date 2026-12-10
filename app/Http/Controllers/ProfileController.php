@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
+use App\Models\Quest;
+use App\Models\QuestLog;
 use App\Models\User;
 use Carbon\CarbonTimeZone;
 use Mews\Purifier\Purifier;
@@ -28,11 +31,10 @@ class ProfileController extends Controller
 	{
 		$hero = Auth::user();
 
-		// Check if the user has already finished the hero registration
-		if ($hero->questLogs()->where('status', 'Completed')->where('quest_id', 1)->count() > 0)
+		$quest = Quest::heroRegistration()->firstOrFail();
+		if ($redirect = $this->heroRegistrationRedirect($quest, $quest->registrationLogFor($hero)))
 		{
-			// return redirect()->route('quests.index')
-			// 	->with('success', 'You have already completed the hero registration! You can update your profile information from your profile page.');
+			return $redirect;
 		}
 
 		$timezones = CarbonTimeZone::listIdentifiers();
@@ -52,52 +54,65 @@ class ProfileController extends Controller
 	 */
 	public function submitHeroRegistration(Request $request, Purifier $purifier): RedirectResponse
 	{
-		if (!$request->user())
+		$quest = Quest::heroRegistration()->firstOrFail();
+		$result = DB::transaction(function() use ($request, $purifier, $quest): User|RedirectResponse
 		{
-			return abort(404);
+			$hero = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+			$questLog = $quest->registrationLogFor($hero);
+			if ($redirect = $this->heroRegistrationRedirect($quest, $questLog))
+			{
+				return $redirect;
+			}
+
+			$validateData = $request->validate([
+				// Public Information
+				'name' => ['required', 'string', 'min:3', 'max:50'],
+				'location' => ['nullable', 'string', 'max:50'],
+				'public_profile' => ['nullable', 'string'],
+
+				// Personal Information
+				'first_name' => ['required', 'string', 'max:100'],
+				'last_name' => ['required', 'string', 'max:100'],
+				'pronouns' => ['nullable', 'string', 'max:20'],
+				'phone_number' => ['nullable', 'string', 'max:25'],
+				'timezone' => ['required', 'string', 'max:255'],
+
+				// Mailing Address
+				'address' => ['nullable', 'string', 'max:255'],
+				'city' => ['nullable', 'string', 'max:255'],
+				'state' => ['nullable', 'string', 'max:255'],
+				'zip_code' => ['nullable', 'string', 'max:15'],
+				'country' => ['nullable', 'string', 'max:255'],
+				'past_volunteer_experience' => ['nullable', 'string'],
+			]);
+
+			if (isset($validateData['public_profile']))
+			{
+				$validateData['public_profile'] = $purifier->clean($validateData['public_profile']);
+			}
+
+			$experience = $purifier->clean($validateData['past_volunteer_experience'] ?? '');
+			unset($validateData['past_volunteer_experience']);
+			$hero->update($validateData);
+
+			$questLog->update([
+				'feedback' => $experience,
+				'status' => 'Completed',
+				'review' => strlen(strip_tags($experience)) > 10,
+				'completed_at' => now(),
+				'xp_awarded' => Quest::HERO_REGISTRATION_XP,
+			]);
+			$hero->levelUp();
+
+			return $hero;
+		});
+
+		if ($result instanceof RedirectResponse)
+		{
+			return $result;
 		}
 
-		$hero = $request->user();
-
-		$validateData = $request->validate([
-			// Public Information
-			'name' => ['required', 'string', 'min:3', 'max:50'],
-			'location' => ['nullable', 'string', 'max:50'],
-			'public_profile' => ['nullable', 'string'],
-
-			// Personal Information
-			'first_name' => ['required', 'string', 'max:100'],
-			'last_name' => ['required', 'string', 'max:100'],
-			'pronouns' => ['nullable', 'string', 'max:20'],
-			'phone_number' => ['nullable', 'string', 'max:25'],
-			'timezone' => ['required', 'string', 'max:255'],
-
-			// Mailing Address
-			'address' => ['nullable', 'string', 'max:255'],
-			'city' => ['nullable', 'string', 'max:255'],
-			'state' => ['nullable', 'string', 'max:255'],
-			'zip_code' => ['nullable', 'string', 'max:15'],
-			'country' => ['nullable', 'string', 'max:255'],
-		]);
-
-		// Purify the 'public_profile' field
-		if (isset($validateData['public_profile']))
-		{
-			$validateData['public_profile'] = $purifier->clean($validateData['public_profile']);
-		}
-		$hero->update($validateData);
-
-		// Purify the 'past_volunteer_experience' field before setting to QuestLog
-		$pastVolunteerExperience = $purifier->clean($request->input('past_volunteer_experience'));
-		$strippedPastVolunteerExperience = strip_tags($pastVolunteerExperience);
-		$reviewQuest = (strlen($strippedPastVolunteerExperience) > 10) ? 1 : 0;
-
-		$questLog = $hero->questLogs()->where('quest_id', 1)->first();
-		$questLog->feedback = $pastVolunteerExperience;
-		$questLog->status = 'Completed';
-		$questLog->review = $reviewQuest;
-		$questLog->completed_at = now();
-		$questLog->save();
+		$hero = $result;
 
 		if ($request->input('newsletter_opt_in')) {
 			try {
@@ -108,10 +123,19 @@ class ProfileController extends Controller
 			}
 		}
 
-		$hero->levelUp();
-
 		return redirect()->route('quest-log.index')
 			->with('success', 'Hero registration submitted successfully!');
+	}
+
+	private function heroRegistrationRedirect(Quest $quest, ?QuestLog $log): ?RedirectResponse
+	{
+		return match ($log?->status) {
+			'Accepted' => null,
+			'Completed' => redirect()->route('quests.show', $quest)
+				->with('success', 'You have already completed Hero Registration.'),
+			default => redirect()->route('quests.show', $quest)
+				->with('warning', 'Accept Hero Registration before completing your profile.'),
+		};
 	}
 
 	/****************************************************

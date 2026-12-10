@@ -4,7 +4,10 @@
 	</x-slot>
 	@php
 		$user = auth()->user();
-		$questLog = $user->questLogs()->where('quest_id', $quest->id)->first() ?? NULL;
+		$isRegistration = $quest->isHeroRegistration();
+		$questLog = $isRegistration
+			? $quest->registrationLogFor($user)
+			: $user->questLogs()->where('quest_id', $quest->id)->first();
 		$userLevel = $user->level;
 		$questLevel = $quest->min_level;
 		$isEditor = ($user->hasRole('manager') || $user->hasRole('admin'));
@@ -117,7 +120,7 @@
 
 				<div class="p-0"> {{-- BUTTONS: BEGIN --}}
 
-					@if((!$questLog && ($userLevel > 0 || $questLevel == 0)) || $questDropped)
+					@if((!$questLog && ($userLevel > 0 || $questLevel == 0)) || $questDropped || ($isRegistration && !$questAccepted && !$questCompleted))
 						<form action="{{ route('quests.accept', $quest->id) }}" method="POST">
 							@csrf
 							<div class="mx-auto">
@@ -136,12 +139,14 @@
 						<div class="mx-auto">
 							<a href="{{ route('quests.quest-logs', $quest) }}" class="tg-button-orange">View Quest Logs</a>
 						</div>
-						<div class="mx-auto">
-							<a href="{{ route('quests.confirm-delete', $quest->id) }}" class="tg-button-red">Delete Quest</a>
-						</div>
+						@unless($isRegistration)
+							<div class="mx-auto">
+								<a href="{{ route('quests.confirm-delete', $quest->id) }}" class="tg-button-red">Delete Quest</a>
+							</div>
+						@endunless
 					@endif
 
-					@if($questAccepted && $quest->id != 1)
+					@if($questAccepted && !$isRegistration)
 						<div class="mx-auto">
 							<a href="{{ route('quest-log.complete-form', $questLog) }}" class="tg-button-green">Complete Quest</a>
 						</div>
@@ -150,7 +155,7 @@
 						</div>
 					@endif
 
-					@if($questAccepted && $quest->id == 1)
+					@if($questAccepted && $isRegistration)
 						<div class="mx-auto">
 							<a href="{{ route('profile.hero-registration') }}" class="tg-button-green">Complete Hero Registration</a>
 						</div>
@@ -173,7 +178,9 @@
 
 						<div class="flex justify-between items-center">
 							<h3>Your Feedback</h3>
-							<span><a href="{{ route('quest-log.complete-form', $questLog) }}" class="tg-button-gray">Edit</a></span>
+							@unless($isRegistration)
+								<span><a href="{{ route('quest-log.complete-form', $questLog) }}" class="tg-button-gray">Edit</a></span>
+							@endunless
 						</div>
 						<div class="bg-gray-50 px-2 py-0 rounded-md border border-gray-500 mb-4 ml-8">
 							<x-default-value :escape='FALSE' :value="$questLog->feedback" :default="'<p><em>no feedback provided</em></p>'"/>
@@ -183,7 +190,9 @@
 
 						<div class="flex justify-between items-center">
 							<h3>Your Uploads</h3>
-							<span><a href="{{ route('quest-log.complete-form', $questLog) }}" class="tg-button-gray">Edit</a></span>
+							@unless($isRegistration)
+								<span><a href="{{ route('quest-log.complete-form', $questLog) }}" class="tg-button-gray">Edit</a></span>
+							@endunless
 						</div>
 						<ul class="mt-0">
 							@if($questLog->files->count() > 0)

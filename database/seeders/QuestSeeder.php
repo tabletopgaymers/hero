@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Category;
 use App\Models\Quest;
 use Illuminate\Database\Seeder;
 
@@ -9,28 +10,21 @@ class QuestSeeder extends Seeder
 {
 	public function run()
 	{
+		$this->call(HeroRegistrationQuestSeeder::class);
+
+		$categories = Category::query()->whereIn('name', ['Main Story', 'Side Quests', 'Community Events'])
+			->pluck('id', 'name');
+
 		$quests = [
-			[
-				'user_id' => 1, // Assuming the admin user has an ID of 1
-				'title' => 'Complete Your Hero Registration',
-				'intro_text' => 'Tell us a bit about yourself and your interests!',
-				'directions_text' => '',
-				'xp' => 10,
-				'category_id' => 1,
-				'min_level' => 0,
-				'feedback_type' => 'Hide',
-				'repeatable' => 0,
-				'expires_date' => NULL, // This quest doesn't expire
-			],
 			[
 				'user_id' => 1, // Assuming the admin user has an ID of 1
 				'title' => 'Attend a Pride event wearing gaming gear',
 				'intro_text' => 'Show your pride and your love for gaming!',
 				'directions_text' => 'Text',
 				'xp' => 50,
-				'category_id' => 2,
+				'category_id' => $categories['Main Story'],
 				'min_level' => 1,
-				'feedback_type' => '',
+				'feedback_type' => 'Text',
 				'repeatable' => 1,
 				'expires_date' => '2024-06-30',
 			],
@@ -40,7 +34,7 @@ class QuestSeeder extends Seeder
 				'intro_text' => 'Help spread the word about Tabletop Gaymers!',
 				'directions_text' => '',
 				'xp' => 10,
-				'category_id' => 3,
+				'category_id' => $categories['Side Quests'],
 				'min_level' => 1,
 				'feedback_type' => 'Text Required',
 				'repeatable' => 1,
@@ -52,9 +46,9 @@ class QuestSeeder extends Seeder
 				'intro_text' => 'Raise funds for Tabletop Gaymers on your birthday!',
 				'directions_text' => '',
 				'xp' => 50,
-				'category_id' => 5,
+				'category_id' => $categories['Community Events'],
 				'min_level' => 1,
-				'feedback_type' => '',
+				'feedback_type' => 'Text',
 				'repeatable' => 1,
 				'expires_date' => '2024-12-31',
 			],
@@ -64,7 +58,7 @@ class QuestSeeder extends Seeder
 				'intro_text' => 'Share your love of RPGs at Gen Con!',
 				'directions_text' => '',
 				'xp' => 100,
-				'category_id' => 5,
+				'category_id' => $categories['Community Events'],
 				'min_level' => 1,
 				'feedback_type' => 'HTML',
 				'repeatable' => 0,
@@ -76,7 +70,7 @@ class QuestSeeder extends Seeder
 				'intro_text' => 'Design a cool T-shirt for our donors!',
 				'directions_text' => '',
 				'xp' => 100,
-				'category_id' => 3,
+				'category_id' => $categories['Side Quests'],
 				'min_level' => 2,
 				'feedback_type' => 'HTML Required',
 				'repeatable' => 0,
@@ -88,7 +82,7 @@ class QuestSeeder extends Seeder
 				'intro_text' => 'Help create a safe space for LGBTQ+ gamers!',
 				'directions_text' => '',
 				'xp' => 200,
-				'category_id' => 2,
+				'category_id' => $categories['Main Story'],
 				'min_level' => 2,
 				'feedback_type' => 'HTML Required',
 				'repeatable' => 0,
@@ -100,7 +94,7 @@ class QuestSeeder extends Seeder
 				'intro_text' => 'Make gaming more inclusive!',
 				'directions_text' => '',
 				'xp' => 200,
-				'category_id' => 2,
+				'category_id' => $categories['Main Story'],
 				'min_level' => 2,
 				'feedback_type' => 'Text',
 				'repeatable' => 0,
@@ -112,7 +106,7 @@ class QuestSeeder extends Seeder
 				'intro_text' => 'Share your expertise and empower others!',
 				'directions_text' => '',
 				'xp' => 300,
-				'category_id' => 3,
+				'category_id' => $categories['Side Quests'],
 				'min_level' => 2,
 				'feedback_type' => 'Text',
 				'repeatable' => 0,
