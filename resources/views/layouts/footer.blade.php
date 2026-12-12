@@ -10,12 +10,14 @@
 		</section>
 	</div>
 	<div class="w-full md:w-1/3 mb-4 md:mb-0">
-		<section>
-			<h2>MAILING LIST</h2>
-			<p class="text-sm text-seance-200">
-				Sign up for our <a href="https://eepurl.com/bmk2xn" target="_blank" rel="noopener">Mail Chimp mailing list</a> to receive occasional emails.
-			</p>
-		</section>
+		@if (config('app.env') !== 'stage')
+			<section>
+				<h2>MAILING LIST</h2>
+				<p class="text-sm text-seance-200">
+					Sign up for our <a href="https://eepurl.com/bmk2xn" target="_blank" rel="noopener">Mail Chimp mailing list</a> to receive occasional emails.
+				</p>
+			</section>
+		@endif
 		<section>
 			<h2>SOCIAL LINKS</h2>
 		</section>

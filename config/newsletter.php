@@ -8,11 +8,13 @@ return [
      * API directly from your environment.
      */
     //'driver' => env('NEWSLETTER_DRIVER', Spatie\Newsletter\Drivers\MailcoachDriver::class),
-	'driver' => env('NEWSLETTER_DRIVER', Spatie\Newsletter\Drivers\MailChimpDriver::class),
+	'driver' => env('APP_ENV', 'production') === 'stage'
+		? Spatie\Newsletter\Drivers\NullDriver::class
+		: env('NEWSLETTER_DRIVER', Spatie\Newsletter\Drivers\MailChimpDriver::class),
     /**
      * These arguments will be given to the driver.
      */
-    'driver_arguments' => [
+    'driver_arguments' => env('APP_ENV', 'production') === 'stage' ? [] : [
         'api_key' => env('NEWSLETTER_API_KEY'),
 
         'endpoint' => env('NEWSLETTER_ENDPOINT'),

@@ -16,18 +16,18 @@ class CreateDefaultRolesAndPermissionsSeeder extends Seeder
 	public function run()
 	{
 		// Create Roles
-		$roleAdmin = Role::create(['name' => 'admin', 'guard_name' => 'web']);
-		$roleEditor = Role::create(['name' => 'manager', 'guard_name' => 'web']);
-		$roleUser = Role::create(['name' => 'hero', 'guard_name' => 'web']);
+		$roleAdmin = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+		$roleManager = Role::firstOrCreate(['name' => 'manager', 'guard_name' => 'web']);
+		Role::firstOrCreate(['name' => 'hero', 'guard_name' => 'web']);
 
 		// Create Permissions (adjust as needed)
-		$permissionCreateUser = Permission::create(['name' => 'create-users', 'guard_name' => 'web']);
-		$permissionEditUsers = Permission::create(['name' => 'edit-users', 'guard_name' => 'web']);
-		$permissionDeleteUsers = Permission::create(['name' => 'delete-users', 'guard_name' => 'web']);
+		$permissionCreateUser = Permission::firstOrCreate(['name' => 'create-users', 'guard_name' => 'web']);
+		$permissionEditUsers = Permission::firstOrCreate(['name' => 'edit-users', 'guard_name' => 'web']);
+		$permissionDeleteUsers = Permission::firstOrCreate(['name' => 'delete-users', 'guard_name' => 'web']);
 
 		// Assign Permissions to Roles (customize as needed)
-		$roleAdmin->syncPermissions([$permissionCreateUser, $permissionEditUsers, $permissionDeleteUsers]);
-		$roleEditor->syncPermissions([$permissionEditUsers]); // Editor can only edit
+		$roleAdmin->givePermissionTo([$permissionCreateUser, $permissionEditUsers, $permissionDeleteUsers]);
+		$roleManager->givePermissionTo($permissionEditUsers);
 
 	}
 }

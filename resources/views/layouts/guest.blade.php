@@ -52,6 +52,17 @@
 			{{ $slot }}
 		</div>
 	</main>
+
+	@php
+		$preparationId = config('release.preparation_id');
+		$runtimeId = \Illuminate\Support\Env::getRepository()->get('APP_PREPARATION_ID');
+		$showPreparation = request()->routeIs('login') && config('app.env') === 'stage'
+			&& is_string($preparationId) && preg_match('/\A[a-f0-9]{32}\z/', $preparationId)
+			&& ($runtimeId === null || $runtimeId === $preparationId);
+	@endphp
+	<footer>
+		<x-release-footer :preparation-id="$showPreparation ? $preparationId : null" />
+	</footer>
 </div>
 </body>
 </html>

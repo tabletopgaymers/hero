@@ -15,7 +15,14 @@ class AppServiceProvider extends ServiceProvider
 	 */
 	public function register(): void
 	{
-		//
+		if (config('app.env') === 'stage') {
+			// Replace the merged Laravel defaults so named mailers cannot send from Stage.
+			config(['mail' => [
+				'default' => 'array',
+				'mailers' => ['array' => ['transport' => 'array']],
+				'from' => ['address' => 'hero@example.invalid', 'name' => 'Hero Stage'],
+			]]);
+		}
 	}
 
 	/**

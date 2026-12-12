@@ -1,4 +1,5 @@
 import './bootstrap';
+import './release-footer';
 
 import 'tinymce/tinymce';
 import 'tinymce/skins/ui/oxide/skin.min.css';

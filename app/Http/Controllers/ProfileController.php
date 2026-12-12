@@ -99,7 +99,7 @@ class ProfileController extends Controller
 		$questLog->completed_at = now();
 		$questLog->save();
 
-		if ($request->input('newsletter_opt_in')) {
+		if (config('app.env') !== 'stage' && $request->input('newsletter_opt_in')) {
 			try {
 				Newsletter::subscribe('otterholik@gmail.com', ['FNAME' => $hero->first_name , 'LNAME' => $hero->last_name, 'HERO' => $hero->name, 'ZIPCODE' => $hero->zip_code ], listName: 'subscribers');
 			} catch (\Exception $e) {

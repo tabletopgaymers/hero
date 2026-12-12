@@ -10,6 +10,7 @@ use App\Http\Controllers\QuestController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\QuestLogController;
 use App\Http\Middleware\Admin;
+use App\Http\Middleware\BlockStageGoogle;
 use App\Http\Middleware\Manager;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Cookie;
@@ -42,8 +43,11 @@ Route::get('/email-verified', function()
 
 require __DIR__ . '/auth.php';
 
-Route::get('/auth/google', [SocialAuthController::class, 'redirectToGoogle'])->name('auth.google');
-Route::get('/auth/google/callback', [SocialAuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
+Route::middleware(BlockStageGoogle::class)->group(function()
+{
+	Route::get('/auth/google', [SocialAuthController::class, 'redirectToGoogle'])->name('auth.google');
+	Route::get('/auth/google/callback', [SocialAuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
+});
 
 Route::middleware('auth')->group(function()
 {

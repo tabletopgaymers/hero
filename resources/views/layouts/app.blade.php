@@ -87,6 +87,7 @@
 
 	<footer>
 		@include('layouts.footer')
+		<x-release-footer />
 	</footer>
 
 </div>
