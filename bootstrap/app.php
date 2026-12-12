@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\LevelUpNotificationMiddleware;
 use App\Http\Middleware\UnauthenticatedVerifyEmail;
+use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,6 +22,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
 	{
 		$middleware->redirectGuestsTo(fn () => route('sign-in'));
 		$middleware->appendToGroup('auth', [
+			Authenticate::class,
 			LevelUpNotificationMiddleware::class,
 		]);
 		$middleware->alias([
