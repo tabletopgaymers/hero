@@ -9,13 +9,23 @@ use App\Rules\ExcludeMimes;
 use App\Rules\ExplodeTrim;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Spatie\Permission\Middleware\RoleMiddleware;
 
 // Replace with your Quest model path
 
-class QuestController extends Controller
+class QuestController extends Controller implements HasMiddleware
 {
+	public static function middleware(): array
+	{
+		return [new Middleware(RoleMiddleware::using('manager|admin'), only: [
+			'create', 'store', 'edit', 'update', 'destroy', 'duplicate',
+		])];
+	}
+
 	/**
 	 * Display a listing of the resource.
 	 *
