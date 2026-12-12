@@ -15,14 +15,38 @@ class AppServiceProvider extends ServiceProvider
 	 */
 	public function register(): void
 	{
-		if (config('app.env') === 'stage') {
-			// Replace the merged Laravel defaults so named mailers cannot send from Stage.
-			config(['mail' => [
-				'default' => 'array',
-				'mailers' => ['array' => ['transport' => 'array']],
-				'from' => ['address' => 'hero@example.invalid', 'name' => 'Hero Stage'],
-			]]);
+		if (config('app.env') !== 'stage') {
+			return;
 		}
+
+		$default = 'array';
+		$transport = ['transport' => 'array'];
+		if (config('mail.stage_capture.enabled') === true) {
+			$username = config('mail.stage_capture.username');
+			$password = config('mail.stage_capture.password');
+			if (!is_string($username) || in_array(trim($username), ['', '0'], true)
+				|| !is_string($password) || in_array(trim($password), ['', '0'], true)) {
+				throw new \RuntimeException('Hero Stage Mailpit credentials are missing.');
+			}
+
+			$default = 'smtp';
+			$transport = [
+				'transport' => 'smtp',
+				'scheme' => 'smtps',
+				'host' => 'smtp-testmail.tabletopgaymers.org',
+				'port' => 1025,
+				'username' => $username,
+				'password' => $password,
+				'timeout' => 10,
+			];
+		}
+
+		// Stage may only use the selected capture transport, including named mailers.
+		config([
+			'mail.default' => $default,
+			'mail.mailers' => [$default => $transport],
+			'mail.from' => ['address' => 'hero@example.invalid', 'name' => 'Hero Stage'],
+		]);
 	}
 
 	/**

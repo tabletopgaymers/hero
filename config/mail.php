@@ -16,6 +16,12 @@ return [
 
 	'default' => env('MAIL_MAILER', 'log'),
 
+	'stage_capture' => env('APP_ENV') === 'stage' ? [
+		'enabled' => env('HERO_STAGE_MAIL_CAPTURE', false),
+		'username' => env('HERO_STAGE_MAIL_USERNAME'),
+		'password' => env('HERO_STAGE_MAIL_PASSWORD'),
+	] : [],
+
 	/*
 	|--------------------------------------------------------------------------
 	| Mailer Configurations
