@@ -14,7 +14,9 @@ import 'tinymce/plugins/autolink';
 import 'tinymce/plugins/autoresize';
 import 'tinymce/plugins/link';
 import 'tinymce/plugins/image';
+import 'tinymce/plugins/insertdatetime';
 import 'tinymce/plugins/lists';
+import 'tinymce/plugins/media';
 import 'tinymce/plugins/charmap';
 import 'tinymce/plugins/preview';
 import 'tinymce/plugins/anchor';
@@ -26,9 +28,10 @@ import 'tinymce/plugins/emoticons/js/emojiimages.min.js';
 import 'tinymce/plugins/emoticons/js/emojis.min.js';
 import 'tinymce/plugins/code';
 import 'tinymce/plugins/help';
+import 'tinymce/plugins/searchreplace';
+import 'tinymce/plugins/table';
 import 'tinymce/plugins/visualblocks';
 import 'tinymce/plugins/fullscreen';
-// import 'tinymce/plugins/paste';
 
 import Alpine from 'alpinejs';
 import tinymce from "tinymce";
@@ -47,7 +50,7 @@ window.addEventListener('DOMContentLoaded', () =>
 			'advlist', 'autolink', 'autoresize', 'lists', 'link', 'image', 'charmap', 'preview',
 			'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
 			'insertdatetime', 'media', 'table', 'wordcount', 'pagebreak',
-			'emoticons', 'paste'
+			'emoticons'
 		],
 		toolbar_mode: 'floating',
 		toolbar: 'blocks bold italic removeformat link unlink ' +
@@ -87,7 +90,7 @@ window.addEventListener('DOMContentLoaded', () =>
 		autoresize_bottom_margin: 10,
 		plugins: [
 			'advlist', 'autolink', 'autoresize', 'lists', 'link',
-			'insertdatetime', 'media', 'table', 'wordcount', 'pagebreak', 'paste',
+			'insertdatetime', 'media', 'table', 'wordcount', 'pagebreak',
 			'charmap', 'emoticons'
 		],
 		menubar: false,
