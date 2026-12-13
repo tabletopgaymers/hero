@@ -4,23 +4,25 @@
 
 	<div class="bg-white overflow-hidden sm:rounded-lg">
 		<div class="text-gray-900">
-			<div class="mb-4">
-				<x-input-label for="status" class="text-gray-700" :value="__('Status')"/>
-				<select name="status" id="status" class="form-select w-full">
-					@foreach($valid_statuses as $status)
-						<option value="{{ $status }}" {{ old('status', $questLog->status) == $status ? 'selected' : '' }}>
-							{{ $status }}
-						</option>
-					@endforeach
-				</select>
-				<x-input-error :messages="$errors->get('status')" class="mt-2"/>
-			</div>
+			@unless($questLog->quest->isHeroRegistration())
+				<div class="mb-4">
+					<x-input-label for="status" class="text-gray-700" :value="__('Status')"/>
+					<select name="status" id="status" class="form-select w-full">
+						@foreach($valid_statuses as $status)
+							<option value="{{ $status }}" {{ old('status', $questLog->status) == $status ? 'selected' : '' }}>
+								{{ $status }}
+							</option>
+						@endforeach
+					</select>
+					<x-input-error :messages="$errors->get('status')" class="mt-2"/>
+				</div>
 
-			<div class="mb-4">
-				<x-input-label for="xp_awarded" class="text-gray-700" :value="__('XP Awarded')"/>
-				<x-text-input id="xp_awarded" type="number" class="block mt-1 w-full" name="xp_awarded" :value="old('xp_awarded', $questLog->xp_awarded)" min="0" required/>
-				<x-input-error :messages="$errors->get('xp_awarded')" class="mt-2"/>
-			</div>
+				<div class="mb-4">
+					<x-input-label for="xp_awarded" class="text-gray-700" :value="__('XP Awarded')"/>
+					<x-text-input id="xp_awarded" type="number" class="block mt-1 w-full" name="xp_awarded" :value="old('xp_awarded', $questLog->xp_awarded)" min="0" required/>
+					<x-input-error :messages="$errors->get('xp_awarded')" class="mt-2"/>
+				</div>
+			@endunless
 
 			<div class="mb-4">
 				<label for="xp_bonus" class="block text-gray-700 text-sm font-bold mb-2">Bonus XP:</label>

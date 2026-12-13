@@ -1,3 +1,8 @@
+@php
+	$isRegistration = $quest?->isHeroRegistration();
+	$fixedLegacyTitle = $isRegistration && $quest->system_key === null;
+@endphp
+
 <form method="POST" enctype="multipart/form-data" action="{{ ($quest && !is_null($quest->id))  ? route('quests.update', $quest->id) : route('quests.store') }}">
 	@csrf
 	@if($quest && !is_null($quest->id))
@@ -10,7 +15,8 @@
 			   class="text-3xl font-extrabold text-seance-800
 			   			mt-1 p-2 w-full rounded-md border-gray-300 shadow-sm
 						focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-			   value="{{ old('title', $quest->title ?? '') }}">
+			   value="{{ $fixedLegacyTitle ? $quest->title : old('title', $quest->title ?? '') }}"
+			   @readonly($fixedLegacyTitle)>
 		@error('title')
 		<p class="error-message">{{ $message }}</p>
 		@enderror
@@ -64,6 +70,7 @@
 				@enderror
 			</div>
 
+			@unless($isRegistration)
 			<div>
 				<label for="feedback_type" class="field-label field-required">Feedback Type</label>
 				(hide – don't allow any feedback, required - require feedback to complete)
@@ -80,9 +87,26 @@
 					@enderror
 				</select>
 			</div>
+			@endunless
 		</div>
 
 		<div class="content-narrow">
+			@if($isRegistration)
+				<div class="mb-4">
+					<h2 class="field-label">Fixed registration settings</h2>
+					<dl>
+						<dt>Status</dt>
+						<dd>{{ $quest->status }}</dd>
+						<dt>Level</dt>
+						<dd>{{ $quest->min_level }}</dd>
+						<dt>Base XP</dt>
+						<dd>{{ $quest->xp }}</dd>
+						<dt>Feedback type</dt>
+						<dd>{{ $quest->feedback_type }}</dd>
+					</dl>
+					<p>Heroes complete this quest once through the Hero Registration form. Category, dates, notifications, and attachments are fixed.</p>
+				</div>
+			@else
 			<div>
 				<label for="min_level" class="field-label field-required">Level</label>
 				<input type="number" name="min_level" id="min_level" class="mt-1 p-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50" min="0"
@@ -102,6 +126,8 @@
 				@enderror
 			</div>
 
+			@endif
+
 			<div>
 				<label for="bonus_xp_text" class="field-label">Bonus XP Instructions</label>
 				<textarea id="bonus_xp_text" name="bonus_xp_text" class="mt-1 p-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 text-sm"
@@ -111,6 +137,7 @@
 				@enderror
 			</div>
 
+			@unless($isRegistration)
 			<div>
 				<label for="category_id" class="field-label field-required">Category</label>
 				<select name="category_id" id="category_id" class="mt-1 p-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
@@ -192,6 +219,7 @@
 				<p class="error-message">{{ $message }}</p>
 				@enderror
 			</div>
+			@endunless
 			<div class="mx-auto">
 				<button type="submit" class="tg-button-green" style="width: 100%">{{ $submitButtonText }}</button>
 				<a href="{{ url()->previous() }}" class="tg-button-gray">Cancel</a>
@@ -201,6 +229,7 @@
 	</div>
 </form>
 
+@unless($isRegistration)
 <script>
 	const addFileButton = document.getElementById('add-file');
 	const fileUploads = document.getElementById('file-uploads');
@@ -212,3 +241,4 @@
 		fileUploads.appendChild(newFileInput);
 	});
 </script>
+@endunless

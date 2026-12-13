@@ -29,7 +29,11 @@
 			@endif
 
 			<div class="main-content text-center underline underline-offset-4 text-orange-600">
-				<a href="/">Return to Homepage to Sign-In</a>
+				@guest
+					<a href="{{ route('sign-in') }}">Sign In</a>
+				@else
+					<a href="/">Return to Homepage to Sign-In</a>
+				@endguest
 			</div>
 
 		</div>

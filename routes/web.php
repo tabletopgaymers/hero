@@ -15,6 +15,7 @@ use App\Http\Middleware\Manager;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Cookie;
 use App\Http\Controllers\ServeFileController;
+use Spatie\Permission\Middleware\RoleMiddleware;
 
 Route::get('/', function()
 {
@@ -142,6 +143,12 @@ Route::middleware('auth')->group(function()
 		Route::get('/quest-log/{questLog}/drop-confirm', [QuestLogController::class, 'confirmDrop'])->name('quest-log.drop-confirm');
 		Route::post('/quest-log/{questLog}/drop', [QuestLogController::class, 'drop'])->name('quest-log.drop');
 
+		Route::middleware(RoleMiddleware::using(['admin', 'manager']))->group(function()
+		{
+			Route::get('/manager/heroes', [HeroController::class, 'index'])->name('manager.heroes');
+			Route::post('/manager/heroes/{hero}/promote', [HeroController::class, 'promote'])->name('heroes.promote');
+		});
+
 		/*******************************************************************************************
 		 * Manager Routes
 		 *******************************************************************************************/
@@ -149,8 +156,6 @@ Route::middleware('auth')->group(function()
 		Route::middleware([Manager::class])->group(function()
 		{
 			Route::get('/manager/dashboard', [ManagerDashboardController::class, 'index'])->name('manager.dashboard');
-			Route::get('/manager/heroes', [HeroController::class, 'index'])->name('manager.heroes');
-			Route::post('/manager/heroes/{hero}/promote', [HeroController::class, 'promote'])->name('heroes.promote');
 			Route::get('/manager/heroes/{user}/quest-logs', [QuestLogController::class, 'indexForUser'])->name('manager.quest-logs');
 			Route::post('/manager/heroes/{hero}/send-password-reset', [HeroController::class, 'sendPasswordResetEmail'])->name('manager.heroes.sendPasswordReset');
 

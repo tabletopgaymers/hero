@@ -55,12 +55,17 @@ class QuestLogController extends Controller
 		return view('quest-logs.edit', compact('questLog', 'valid_statuses'));
 	}
 
-	public function showCompleteForm(QuestLog $questLog): View
+	public function showCompleteForm(QuestLog $questLog): View|RedirectResponse
 	{
 		// Authorization check: Ensure the user owns this quest log
 		if (auth()->user()->id !== $questLog->user_id)
 		{
 			abort(403, 'Unauthorized');
+		}
+
+		if ($questLog->quest->isHeroRegistration())
+		{
+			return redirect()->route('profile.hero-registration');
 		}
 
 		return view('quest-logs.complete', compact('questLog'));
@@ -72,6 +77,11 @@ class QuestLogController extends Controller
 		if (auth()->user()->id !== $questLog->user_id)
 		{
 			abort(403, 'Unauthorized');
+		}
+
+		if ($questLog->quest->isHeroRegistration())
+		{
+			return redirect()->route('profile.hero-registration');
 		}
 
 		if (str_contains($questLog->quest->feedback_type, 'Required'))
@@ -146,23 +156,41 @@ class QuestLogController extends Controller
 
 	public function update(Request $request, QuestLog $questLog): RedirectResponse
 	{
-		$valid_statuses = QuestLog::getStatuses();
+		$isRegistration = $questLog->quest->isHeroRegistration();
 
-		$request->validate([
-			'xp_awarded' => 'required|integer|min:0',
-			'bonus_xp' => 'nullable|integer|min:0',
-			'status' => [
-				'required',
-				Rule::in($valid_statuses),
-			],
-		]);
+		if ($isRegistration)
+		{
+			abort_unless($questLog->status === 'Completed', 403, 'The Hero must complete registration before it can be reviewed.');
+			$data = $request->validate([
+				'xp_bonus' => 'nullable|integer|min:0',
+				'reviewer_message' => 'nullable|string',
+			]);
+		}
+		else
+		{
+			$request->validate([
+				'xp_awarded' => 'required|integer|min:0',
+				'bonus_xp' => 'nullable|integer|min:0',
+				'status' => [
+					'required',
+					Rule::in(QuestLog::getStatuses()),
+				],
+			]);
+			abort_if(
+				$request->filled('quest_id') && Quest::heroRegistration()->whereKey($request->input('quest_id'))->exists(),
+				403,
+				'Quest logs cannot be moved to Hero Registration.',
+			);
+			$data = $request->all();
+		}
 
-		$questLog->update($request->all());
+		$questLog->update($data);
+		$registrationBonusChanged = $isRegistration && $questLog->wasChanged('xp_bonus');
 
 		// Log activity if bonus xp was updated
 
 		// If we care completing a quest see if the user levels up
-		if ($request->input('status') === 'Completed')
+		if ($isRegistration || $request->input('status') === 'Completed')
 		{
 			// Check if completed_at has already been set. If so, skip the update
 			if (empty($questLog->reviewed_at))
@@ -178,7 +206,7 @@ class QuestLogController extends Controller
 					->log('Quest completed');
 			}
 
-			if ($questLog->wasChanged('xp_bonus'))
+			if ($registrationBonusChanged || $questLog->wasChanged('xp_bonus'))
 			{
 				activity()
 					->causedBy(auth()->user())
@@ -263,6 +291,8 @@ class QuestLogController extends Controller
 			abort(403, 'Unauthorized');
 		}
 
+		abort_if($questLog->quest->isHeroRegistration(), 403, 'Hero Registration cannot be dropped.');
+
 		/*$validatedData = $request->validate([
 			'feedback' => 'nullable|string',
 		]);*/
@@ -287,6 +317,8 @@ class QuestLogController extends Controller
 		{
 			abort(403, 'Unauthorized');
 		}
+
+		abort_if($questLog->quest->isHeroRegistration(), 403, 'Hero Registration cannot be dropped.');
 
 		return view('quest-logs.drop-confirm', compact('questLog'));
 	}

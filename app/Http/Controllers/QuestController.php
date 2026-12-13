@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Quest;
+use App\Models\User;
 use App\Rules\ExcludeMimes;
 use App\Rules\ExplodeTrim;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Spatie\Permission\Middleware\RoleMiddleware;
@@ -196,6 +198,26 @@ class QuestController extends Controller implements HasMiddleware
 	 */
 	public function update(Request $request, Quest $quest): RedirectResponse
 	{
+		if ($quest->isHeroRegistration())
+		{
+			$rules = [
+				'intro_text' => 'required|string',
+				'accept_text' => 'nullable|string',
+				'directions_text' => 'required|string',
+				'complete_text' => 'nullable|string',
+				'feedback_text' => 'nullable|string',
+				'bonus_xp_text' => 'nullable|string',
+			];
+			if ($quest->system_key === Quest::HERO_REGISTRATION_KEY)
+			{
+				$rules['title'] = 'required|string|max:255';
+			}
+
+			$quest->update($request->validate($rules));
+
+			return $this->questUpdated($quest);
+		}
+
 		$rules = [
 			'title' => 'required|string',
 			'directions_text' => 'required|string',
@@ -239,7 +261,11 @@ class QuestController extends Controller implements HasMiddleware
 			}
 		}
 
-		// Log the update
+		return $this->questUpdated($quest);
+	}
+
+	private function questUpdated(Quest $quest): RedirectResponse
+	{
 		activity()
 			->causedBy(auth()->user())
 			->performedOn($quest)
@@ -258,6 +284,8 @@ class QuestController extends Controller implements HasMiddleware
 	 */
 	public function destroy(Request $request, Quest $quest): RedirectResponse|View
 	{
+		abort_if($quest->isHeroRegistration(), 403, 'Hero Registration is a required system quest.');
+
 		if ($request->isMethod('DELETE'))
 		{
 			if ($quest->questLogs()->exists())
@@ -282,6 +310,31 @@ class QuestController extends Controller implements HasMiddleware
 	public function accept(Quest $quest): RedirectResponse
 	{
 		$user = auth()->user();
+
+		if ($quest->isHeroRegistration())
+		{
+			DB::transaction(function() use ($quest, $user): void
+			{
+				// Serialize acceptance and completion on the Hero's row.
+				$hero = User::query()->lockForUpdate()->findOrFail($user->id);
+				$log = $quest->registrationLogFor($hero);
+
+				if ($log && in_array($log->status, ['Accepted', 'Completed'], true))
+				{
+					return;
+				}
+
+				$log ??= $hero->questLogs()->make(['quest_id' => $quest->id]);
+				$log->fill([
+					'status' => 'Accepted',
+					'accepted_at' => now(),
+					'completed_at' => null,
+					'xp_awarded' => Quest::HERO_REGISTRATION_XP,
+				])->save();
+			});
+
+			return redirect()->route('quests.show', $quest)->with('success', 'QUEST ACCEPTED!');
+		}
 
 		// Check to see if the user dropped the quest previously
 		$droppedQuest = $user->questLogs()->where('quest_id', $quest->id)->where('status', 'Dropped')->first();
@@ -322,7 +375,7 @@ class QuestController extends Controller implements HasMiddleware
 
 	public function duplicate(Quest $quest)
 	{
-		$duplicateQuest = $quest->replicate(); // Create a copy of the Quest model
+		$duplicateQuest = $quest->replicate(['system_key']); // Create a copy of the Quest model
 		$duplicateQuest->title .= ' (COPY)';   // Add "(COPY)" to the title
 
 		return view('quests.create', [

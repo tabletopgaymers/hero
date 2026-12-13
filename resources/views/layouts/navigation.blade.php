@@ -27,9 +27,13 @@
 						<x-nav-link :href="route('manager.dashboard')" :active="request()->routeIs('manager.dashboard')">
 							{{ __('Dashboard') }}
 						</x-nav-link>
+					@endif
+					@if (Auth::user()->hasAnyRole(['admin', 'manager']))
 						<x-nav-link :href="route('manager.heroes')" :active="request()->routeIs('manager.heroes')">
 							{{ __('Heroes') }}
 						</x-nav-link>
+					@endif
+					@if (Auth::user()->hasRole('manager'))
 						<x-nav-link :href="route('manager.review')" :active="request()->routeIs('manager.review')">
 							{{ __('Review Quests') }}
 						</x-nav-link>
@@ -119,6 +123,8 @@
 				<x-nav-link :mobile='TRUE' :href="route('manager.dashboard')" :active="request()->routeIs('manager.dashboard')">
 					{{ __('Dashboard') }}
 				</x-nav-link>
+			@endif
+			@if (Auth::user()->hasAnyRole(['admin', 'manager']))
 				<x-nav-link :mobile='TRUE' :href="route('manager.heroes')" :active="request()->routeIs('manager.heroes')">
 					{{ __('Heroes') }}
 				</x-nav-link>

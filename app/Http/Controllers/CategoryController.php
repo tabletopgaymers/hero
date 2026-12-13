@@ -52,6 +52,11 @@ class CategoryController extends Controller
 
 	public function destroy(Category $category): RedirectResponse
 	{
+		if ($category->quests()->heroRegistration()->exists())
+		{
+			return redirect()->route('categories.index')->with('error', 'Cannot delete the category for Hero Registration.');
+		}
+
 		$category->delete();
 		return redirect()->route('categories.index')->with('success', 'Category deleted successfully.');
 	}
