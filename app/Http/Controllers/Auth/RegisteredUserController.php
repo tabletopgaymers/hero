@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\TurnstileVerification;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Carbon\CarbonTimeZone;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class RegisteredUserController extends Controller
@@ -23,14 +23,33 @@ class RegisteredUserController extends Controller
 	 *
 	 * @throws \Illuminate\Validation\ValidationException
 	 */
-	public function store(Request $request): RedirectResponse
+	public function store(Request $request, TurnstileVerification $turnstile): RedirectResponse
 	{
-		$request->validate([
-			// 'name' => ['required', 'string', 'max:255'],
-			'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-			'password' => ['required', 'confirmed', Rules\Password::defaults()],
-			// 'timezone' => ['required', 'string', 'max:255'], // Validate the timezone field
-		]);
+		try
+		{
+			$turnstile->assertReady();
+			$validated = $request->validate([
+				'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+				'password' => ['required', 'confirmed', Rules\Password::defaults()],
+				TurnstileVerification::FIELD => ['required', 'string', 'max:2048'],
+			], [
+				TurnstileVerification::FIELD . '.required' => 'Complete the security check and try again.',
+				TurnstileVerification::FIELD . '.*' => 'Start a fresh security check and try again.',
+			]);
+			$turnstile->verify($validated[TurnstileVerification::FIELD]);
+		}
+		catch (ValidationException $exception)
+		{
+			if ($request->expectsJson())
+			{
+				throw $exception;
+			}
+
+			$email = $request->input('email');
+			$oldInput = is_string($email) && strlen($email) <= 255 ? ['email' => $email] : [];
+
+			return to_route('register')->withErrors($exception->errors())->withInput($oldInput);
+		}
 
 		$user = DB::transaction(fn () => User::create([
 			'name' => 'Commoner ' . mt_rand(100000, 999999),
@@ -70,12 +89,8 @@ class RegisteredUserController extends Controller
 	/**
 	 * Display the registration view.
 	 */
-	public function create(): View
+	public function create(TurnstileVerification $turnstile): View
 	{
-		// return view('auth.register');
-		// Share the list of timezones with the view
-		// $timezones = CarbonTimeZone::listIdentifiers();
-		// return view('auth.register', compact('timezones'));
-		return view('auth.register');
+		return view('auth.register', ['turnstileReady' => $turnstile->isReady()]);
 	}
 }

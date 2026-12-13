@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\LevelUpNotificationMiddleware;
 use App\Http\Middleware\UnauthenticatedVerifyEmail;
+use App\Services\TurnstileVerification;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
@@ -31,7 +32,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
 	})
 	->withExceptions(function(Exceptions $exceptions)
 	{
-		//
+		$exceptions->dontFlash([TurnstileVerification::FIELD]);
 	})->create();
 
 // Stop a stale cache from entering or leaving Stage before providers can act.

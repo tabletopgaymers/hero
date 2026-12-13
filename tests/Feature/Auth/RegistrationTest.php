@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Exceptions\RoleDoesNotExist;
 use Spatie\Permission\Models\Role;
@@ -17,6 +18,19 @@ use Tests\TestCase;
 class RegistrationTest extends TestCase
 {
 	use RefreshDatabase;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+
+		config([
+			'services.turnstile.site_key' => 'synthetic-site-key',
+			'services.turnstile.secret_key' => 'synthetic-secret-key',
+		]);
+		Http::preventStrayRequests()->fake([
+			'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response(['success' => true]),
+		]);
+	}
 
 	public function test_registration_screen_can_be_rendered(): void
 	{
@@ -40,6 +54,7 @@ class RegistrationTest extends TestCase
 			'email' => 'registration@example.test',
 			'password' => 'password',
 			'password_confirmation' => 'password',
+			'cf-turnstile-response' => 'synthetic-registration-token',
 		]);
 
 		$response->assertRedirect(route('quests.index', absolute: FALSE));
@@ -76,6 +91,7 @@ class RegistrationTest extends TestCase
 				'email' => 'registration-rollback@example.test',
 				'password' => 'password',
 				'password_confirmation' => 'password',
+				'cf-turnstile-response' => 'synthetic-registration-token',
 			]);
 
 			$this->fail('Expected registration to fail without the default role.');
