@@ -75,6 +75,11 @@ Route::middleware('auth')->group(function()
 		->where('questLogId', '[0-9]+')  // Ensure questLogId is a number
 		->where('filename', '.*');  // Allow any filename
 
+	// Established owners may need to correct an unverified address.
+	Route::get('/profile/change-email-address', [ProfileController::class, 'changeEmailAddress'])->name('profile.change-email-address');
+	Route::post('/profile/change-email-address', [ProfileController::class, 'submitChangeEmailAddress'])
+		->middleware('throttle:6,1,change-email:')->name('profile.submit-change-email-address');
+
 	// All other routes with 'verified' middleware
 	Route::middleware('verified')->group(function()
 	{
@@ -123,8 +128,6 @@ Route::middleware('auth')->group(function()
 
 		Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 		Route::get('/profile/password', [ProfileController::class, 'changePassword'])->name('profile.change-password');
-		Route::get('/profile/change-email-address', [ProfileController::class, 'changeEmailAddress'])->name('profile.change-email-address');
-		Route::post('/profile/change-email-address', [ProfileController::class, 'submitChangeEmailAddress'])->name('profile.submit-change-email-address');
 
 		/*******************************************************************************************
 		 * Quests and Quest Logs

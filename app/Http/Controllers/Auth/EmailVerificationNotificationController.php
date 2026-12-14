@@ -3,24 +3,54 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Invitation;
+use App\Models\User;
+use App\Notifications\HeroInvitation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class EmailVerificationNotificationController extends Controller
 {
-	/**
-	 * Send a new email verification notification.
-	 */
 	public function store(Request $request): RedirectResponse
 	{
-		if ($request->user()->hasVerifiedEmail())
+		$user = $request->user();
+		if ($user->ever_verified === null)
 		{
-			// return redirect()->intended(route('quests.index', absolute: FALSE));
-			return redirect()->intended(route('email.verified'))->with('warning', "<strong>Your email has already been verified.</strong>");
+			return to_route('verification.notice');
+		}
+		if ($user->hasVerifiedEmail())
+		{
+			return to_route('quests.index');
 		}
 
-		$request->user()->sendEmailVerificationNotification();
+		if ($user->ever_verified === false)
+		{
+			HeroInvitation::deliver(Invitation::issue($user->email, 'hero'));
+		}
+		else
+		{
+			$recipient = DB::transaction(function () use ($user) {
+				$recipient = User::lockForUpdate()->findOrFail($user->id);
+				abort_unless($recipient->ever_verified && !$recipient->hasVerifiedEmail()
+					&& $user->email === $recipient->email, 403);
+				$recipient->email_change_id = (string) Str::uuid();
+				$recipient->saveOrFail();
+				return $recipient;
+			});
 
-		return back()->with('status', 'verification-link-sent');
+			try
+			{
+				$recipient->sendEmailVerificationNotification();
+			}
+			catch (TransportExceptionInterface)
+			{
+				return back()->with('warning', 'We could not send the confirmation. Please resend it.');
+			}
+		}
+
+		return to_route('verification.notice')->with('status', 'verification-link-sent');
 	}
 }

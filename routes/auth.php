@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -11,14 +12,21 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('verify-email/{id}/{hash}', [VerifyEmailController::class, '__invoke'])
-	->middleware(['signed', 'throttle:6,1', 'unauthenticated.verify.email'])
-	->name('verification.verify');
+Route::get('invitations/{token}', [InvitationController::class, 'show'])
+	->whereUuid('token')->name('invitations.show');
+Route::post('invitations/{token}', [InvitationController::class, 'accept'])
+	->whereUuid('token')->middleware('throttle:6,1,setup:')->name('invitations.accept');
+Route::post('invitations/{token}/replace', [InvitationController::class, 'replace'])
+	->whereUuid('token')->middleware('throttle:3,1,replace:')->name('invitations.replace');
+
+Route::get('verify-email/{id}/{hash}', [VerifyEmailController::class, 'legacy']);
+Route::match(['get', 'post'], 'confirm-email/{id}/{hash}', [VerifyEmailController::class, 'confirm'])
+	->middleware(['signed:relative', 'throttle:6,1,confirm:'])->name('verification.verify');
 
 Route::middleware('guest')->group(function()
 {
 	Route::get('register', [RegisteredUserController::class, 'create'])->name('register');
-	Route::post('register', [RegisteredUserController::class, 'store']);
+	Route::post('register', [RegisteredUserController::class, 'store'])->middleware('throttle:6,1,register:');
 	Route::get('sign-in', [AuthenticatedSessionController::class, 'create'])->name('sign-in');
 	Route::post('sign-in', [AuthenticatedSessionController::class, 'store']);
 	Route::get('login', [AuthenticatedSessionController::class, 'create'])
@@ -32,7 +40,6 @@ Route::middleware('guest')->group(function()
 Route::middleware('auth')->group(function()
 {
 	Route::get('verify-email', EmailVerificationPromptController::class)->name('verification.notice');
-	// Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
 	Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])->middleware('throttle:6,1')->name('verification.send');
 	Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])->name('password.confirm');
 	Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);

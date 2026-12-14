@@ -49,6 +49,7 @@ class User extends Authenticatable implements MustVerifyEmail
 		'remember_token',
 		'ever_verified',
 		'setup_invitation_id',
+		'email_change_id',
 	];
 
 	protected static function booted()
@@ -66,8 +67,20 @@ class User extends Authenticatable implements MustVerifyEmail
 
 		static::created(function($user)
 		{
+			if (!$user->setup_invitation_id)
+			{
+				Invitation::supersedeFor($user->email);
+			}
 			$user->assignRole('hero'); // Assign the 'hero' role when a new user is created
 		});
+	}
+
+	// A later change back to the same address must not reactivate an earlier link.
+	public function emailChangeHash(): string
+	{
+		return hash('sha256', implode('|', [
+			app()->environment(), config('app.url'), $this->email, $this->email_change_id,
+		]));
 	}
 
 	public function badges()

@@ -9,7 +9,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
+use App\Models\Invitation;
 use App\Models\Quest;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use App\Models\QuestLog;
 use App\Models\User;
 use Carbon\CarbonTimeZone;
@@ -490,15 +495,10 @@ class ProfileController extends Controller
 	{
 		$hero = Auth::user();
 
-		// if (session('status') === 'password-updated')
-		// {
-		// 	return redirect()->route('profile.show-profile-own')
-		// 		->with('success', 'Password updated.');
-		// }
+		abort_unless($hero->ever_verified === true, 403);
+
 		return view('profile.change-email-address', compact('hero'));
 	}
-
-	// TODO: Add the submitChangeEmailAddress method
 
 	/**
 	 * Process the submission of the Change Email Address form.
@@ -509,33 +509,53 @@ class ProfileController extends Controller
 	 */
 	public function submitChangeEmailAddress(Request $request): RedirectResponse
 	{
-		// Validate the request data
-		$validateData = $request->validate([
-			'email' => ['required', 'string', 'email', 'max:255'],
-		]);
-
-		// Get the authenticated user
-		$hero = $request->user();
-
-		// Set the new email address
-		$hero->email = $validateData['email'];
-
-		// Check if the email attribute is dirty
-		if ($hero->isDirty('email'))
+		$owner = $request->user();
+		abort_unless($owner->ever_verified === true, 403);
+		if (!$owner->hasVerifiedEmail())
 		{
-			// If dirty, mark email as unverified and update the user
-			$hero->email_verified_at = NULL;
-			$hero->save();
-
-			// Send verification email
-			$hero->sendEmailVerificationNotification();
-
-			return redirect()->route('profile.show-profile-own')
-				->with('success', 'Email Address updated. Verification email sent.');
+			$request->validate(['current_password' => ['required', 'string', 'current_password']]);
 		}
 
-		// If the email was not changed
-		return redirect()->route('profile.show-profile-own')
-			->with('success', 'Email Address not changed.');
+		$email = $request->validate([
+			'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($owner)],
+		])['email'];
+
+		$hero = DB::transaction(function () use ($owner, $email) {
+			$hero = User::lockForUpdate()->findOrFail($owner->id);
+			abort_unless($hero->ever_verified && $hero->email === $owner->email
+				&& $hero->email_change_id === $owner->email_change_id
+				&& $hero->hasVerifiedEmail() === $owner->hasVerifiedEmail()
+				&& $hero->getAuthPassword() === $owner->getAuthPassword(), 403);
+			if ($hero->email === $email)
+			{
+				return null;
+			}
+
+			Password::broker()->deleteToken($hero);
+			$hero->email = $email;
+			$hero->email_verified_at = null;
+			$hero->email_change_id = (string) Str::uuid();
+			$hero->saveOrFail();
+			Password::broker()->deleteToken($hero);
+			Invitation::supersedeFor($email);
+			return $hero;
+		});
+
+		if (!$hero)
+		{
+			return to_route($owner->hasVerifiedEmail() ? 'profile.show-profile-own' : 'verification.notice')
+				->with('success', 'Email address not changed.');
+		}
+
+		try
+		{
+			$hero->sendEmailVerificationNotification();
+		}
+		catch (TransportExceptionInterface)
+		{
+			return to_route('verification.notice')->with('warning', 'We could not send the confirmation. Please resend it.');
+		}
+
+		return to_route('verification.notice')->with('status', 'verification-link-sent');
 	}
 }

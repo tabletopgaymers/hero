@@ -2,7 +2,6 @@
 
 use App\Http\Middleware\EnsureCurrentSetup;
 use App\Http\Middleware\LevelUpNotificationMiddleware;
-use App\Http\Middleware\UnauthenticatedVerifyEmail;
 use App\Services\TurnstileVerification;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Foundation\Application;
@@ -27,9 +26,6 @@ $app = Application::configure(basePath: dirname(__DIR__))
 		$middleware->appendToGroup('auth', [
 			Authenticate::class,
 			LevelUpNotificationMiddleware::class,
-		]);
-		$middleware->alias([
-			'unauthenticated.verify.email' => UnauthenticatedVerifyEmail::class,
 		]);
 	})
 	->withExceptions(function(Exceptions $exceptions)

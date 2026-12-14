@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Invitation;
+use App\Notifications\HeroInvitation;
+use Illuminate\Http\Response;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +16,30 @@ use Illuminate\Validation\ValidationException;
 
 class InvitationController extends Controller
 {
+	public function show(Request $request, #[\SensitiveParameter] string $token): Response
+	{
+		$invitation = Invitation::forToken($token);
+		$conflict = $request->user() && $request->user()->id !== $invitation?->user_id;
+
+		return response()->view('auth.invitation', [
+			'conflict' => $conflict,
+			'available' => $invitation?->isUsable(),
+			'replaceable' => $invitation?->canReplace(),
+		])->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
+	}
+
+	public function replace(Request $request, #[\SensitiveParameter] string $token): RedirectResponse
+	{
+		$old = Invitation::forToken($token);
+		if ($old && (!$request->user() || $request->user()->id === $old->user_id))
+		{
+			HeroInvitation::deliver(Invitation::issue($old->email, $old->origin, $old));
+		}
+
+		return to_route('invitations.show', ['token' => $token])
+			->with('status', 'If a replacement was available, check the original inbox for a new link.');
+	}
+
 	public function accept(Request $request, #[\SensitiveParameter] string $token): RedirectResponse
 	{
 		$password = $request->validate([

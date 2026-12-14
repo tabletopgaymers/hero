@@ -3,18 +3,13 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Models\Invitation;
+use App\Notifications\HeroInvitation;
 use App\Services\TurnstileVerification;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class RegisteredUserController extends Controller
 {
@@ -29,8 +24,7 @@ class RegisteredUserController extends Controller
 		{
 			$turnstile->assertReady();
 			$validated = $request->validate([
-				'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-				'password' => ['required', 'confirmed', Rules\Password::defaults()],
+				'email' => ['required', 'string', 'email', 'max:255'],
 				TurnstileVerification::FIELD => ['required', 'string', 'max:2048'],
 			], [
 				TurnstileVerification::FIELD . '.required' => 'Complete the security check and try again.',
@@ -51,39 +45,9 @@ class RegisteredUserController extends Controller
 			return to_route('register')->withErrors($exception->errors())->withInput($oldInput);
 		}
 
-		$user = DB::transaction(fn () => User::create([
-			'name' => 'Commoner ' . mt_rand(100000, 999999),
-			'email' => $request->email,
-			'password' => Hash::make($request->password),
-			'timezone' => 'UTC',
-		]));
+		HeroInvitation::deliver(Invitation::issue($validated['email'], 'hero'));
 
-		$verificationMailFailed = false;
-
-		try
-		{
-			event(new Registered($user));
-		}
-		catch (TransportExceptionInterface $exception)
-		{
-			report($exception);
-			$verificationMailFailed = true;
-		}
-
-		Auth::login($user);
-
-		activity()
-			->causedBy(auth()->user()) // Optional: associate the activity with a user
-			->performedOn($user) // Optional: associate the activity with an Eloquent model
-			->log('User registered');
-
-		if ($verificationMailFailed)
-		{
-			return redirect()->route('verification.notice')
-				->with('warning', 'Your account was created, but we could not send the verification email. Select Resend Verification Email to try again.');
-		}
-
-		return redirect(route('quests.index', absolute: FALSE));
+		return to_route('register')->with('status', 'Check your inbox. If this address is eligible, we’ll send a setup link. Already registered? Sign in or request a password reset.');
 	}
 
 	/**

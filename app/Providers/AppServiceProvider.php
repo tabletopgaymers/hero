@@ -4,7 +4,14 @@ namespace App\Providers;
 
 use App\Models\QuestLog;
 use App\Observers\QuestLogObserver;
+use App\Notifications\HeroInvitation;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Support\ConfigurationUrlParser;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Blade;
@@ -59,6 +66,16 @@ class AppServiceProvider extends ServiceProvider
 		// Register QuestLog observer
 		QuestLog::observe(QuestLogObserver::class);
 
+		// Stop before rendering a private URL, even if logging is only a fallback.
+		Event::listen(NotificationSending::class, function (NotificationSending $event) {
+			if ($event->channel === 'mail' && ($event->notification instanceof HeroInvitation
+				|| $event->notification instanceof VerifyEmail || $event->notification instanceof ResetPassword)
+				&& !$this->privateMailer(config('mail.default')))
+			{
+				throw new TransportException('Private mail delivery is unavailable.');
+			}
+		});
+
 		Event::listen(Login::class, function (Login $login) {
 			if ($login->guard === 'web')
 			{
@@ -66,7 +83,50 @@ class AppServiceProvider extends ServiceProvider
 			}
 		});
 
+		VerifyEmail::createUrlUsing(fn ($user) => rtrim(config('app.url'), '/') .
+			URL::temporarySignedRoute('verification.verify', now()->addMinutes(config('auth.verification.expire', 60)), [
+				'id' => $user->id, 'hash' => $user->emailChangeHash(),
+			], absolute: false));
+
 		// Register custom Blade components
 		Blade::component('date-user-time-zone', DateUserTimeZone::class);
+	}
+
+	private function privateMailer(?string $name, array $seen = []): bool
+	{
+		if (!$name || config('mail.driver') || isset($seen[$name]))
+		{
+			return false;
+		}
+		$seen[$name] = true;
+		$mailer = config("mail.mailers.$name", []);
+		$transport = $mailer['transport'] ?? null;
+		if (isset($mailer['url']))
+		{
+			try
+			{
+				$mailer = (new ConfigurationUrlParser)->parseConfiguration($mailer);
+				$transport = $mailer['driver'] ?? null;
+			}
+			catch (\InvalidArgumentException)
+			{
+				return false;
+			}
+		}
+
+		if (in_array($transport, ['failover', 'roundrobin'], true))
+		{
+			foreach ($mailer['mailers'] ?? [] as $child)
+			{
+				if (!$this->privateMailer($child, $seen))
+				{
+					return false;
+				}
+			}
+			return !empty($mailer['mailers']);
+		}
+
+		// Only Hero's configured delivery and capture transports may receive credentials.
+		return in_array($transport, ['smtp', 'array', 'microsoft-graph', 'ses', 'postmark', 'resend', 'sendmail'], true);
 	}
 }

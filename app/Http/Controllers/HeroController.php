@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Password;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -42,10 +45,24 @@ class HeroController extends Controller
 
 	public function sendPasswordResetEmail(User $hero): RedirectResponse
 	{
-		$this->authorize('sendPasswordResetEmail', $hero);
-		Password::sendResetLink(['email' => $hero->email]);
+		Gate::authorize('sendPasswordResetEmail', $hero);
+		abort_unless($hero->hasVerifiedEmail(), 403);
+		try
+		{
+			$status = Password::sendResetLink([
+				'id' => $hero->id,
+				'email' => $hero->email,
+				'verified' => fn ($query) => $query->whereNotNull('email_verified_at'),
+			]);
+		}
+		catch (TransportExceptionInterface)
+		{
+			return back()->with('warning', 'Password reset email is unavailable.');
+		}
 
-		return back()->with('success', 'Password reset email sent successfully.');
+		return $status === Password::RESET_LINK_SENT
+			? back()->with('success', 'Password reset email sent successfully.')
+			: back()->with('warning', 'Password reset email is unavailable.');
 	}
 
 // Helper method to get status color (you can move this to a Trait or Helper class if you prefer)

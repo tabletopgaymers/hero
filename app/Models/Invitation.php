@@ -168,6 +168,12 @@ class Invitation extends Model
 		}, 3);
 	}
 
+	public static function supersedeFor(string $email): void
+	{
+		static::where('environment_key', self::environmentKey())->where('email', $email)
+			->where('is_current', true)->update(['is_current' => null, 'superseded_at' => now('UTC')]);
+	}
+
 	public function revoke(): bool
 	{
 		return static::whereKey($this->getKey())->where('environment_key', self::environmentKey())
