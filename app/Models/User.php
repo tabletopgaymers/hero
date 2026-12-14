@@ -47,10 +47,22 @@ class User extends Authenticatable implements MustVerifyEmail
 	protected $hidden = [
 		'password',
 		'remember_token',
+		'ever_verified',
 	];
 
 	protected static function booted()
 	{
+		static::saving(function (User $user) {
+			if ($user->hasVerifiedEmail() || $user->getRawOriginal('email_verified_at') !== null)
+			{
+				$user->ever_verified = true;
+			}
+			elseif (!$user->exists)
+			{
+				$user->ever_verified = false;
+			}
+		});
+
 		static::created(function($user)
 		{
 			$user->assignRole('hero'); // Assign the 'hero' role when a new user is created
@@ -158,6 +170,7 @@ class User extends Authenticatable implements MustVerifyEmail
 	{
 		return [
 			'email_verified_at' => 'datetime',
+			'ever_verified' => 'boolean',
 			'password' => 'hashed',
 		];
 	}
