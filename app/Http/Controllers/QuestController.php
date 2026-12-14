@@ -82,22 +82,13 @@ class QuestController extends Controller implements HasMiddleware
 		// Determine if completed quests should be shown
 		$showCompleted = $request->has('show_completed');
 
-		// Fetch quests with additional relationship for completed quest check
-		$quests = $query->with([
-			'questLogs' => function($query)
-			{
-				$query->where('user_id', auth()->id())
-					->whereIn('status', ['Completed']);
-			},
-		])
-			->when(!$showCompleted, function($query)
-			{ // Exclude completed quests if not showing
-				$query->whereDoesntHave('questLogs', function($query)
-				{
-					$query->where('user_id', auth()->id())
-						->whereIn('status', ['Completed']);
-				});
-			})
+		// The Board represents the generic ribbon quest. Named awards belong in history.
+		$completed = fn ($logs) => $logs->where('user_id', $user->id)->where('status', 'Completed')
+			->where(fn ($match) => $match->whereNotIn('quest_id', Quest::select('id')->where('system_key', Quest::RIBBON_KEY))
+				->orWhereHas('ribbonAward', fn ($award) => $award->where('event_id', 0)));
+
+		$quests = $query->with(['questLogs' => $completed])
+			->when(!$showCompleted, fn ($query) => $query->whereDoesntHave('questLogs', $completed))
 			->paginate(25);
 
 		$categories = Category::all();
@@ -323,9 +314,12 @@ class QuestController extends Controller implements HasMiddleware
 	// QuestController.php
 	public function accept(Quest $quest): RedirectResponse
 	{
-		// Ribbon acceptance needs event-aware handling. Never use ordinary repeat limits.
-		abort_if($quest->isRibbon(), 403);
 		$user = auth()->user();
+		if ($quest->isRibbon())
+		{
+			RibbonQuest::accept($quest, $user);
+			return to_route('quests.show', $quest);
+		}
 
 		if ($quest->isHeroRegistration())
 		{

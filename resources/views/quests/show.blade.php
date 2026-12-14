@@ -6,9 +6,11 @@
 		$user = auth()->user();
 		$isRibbon = $quest->isRibbon();
 		$isRegistration = $quest->isHeroRegistration();
-		$questLog = $isRegistration
-			? $quest->registrationLogFor($user)
-			: $user->questLogs()->where('quest_id', $quest->id)->first();
+		$questLog = match (true) {
+			$isRegistration => $quest->registrationLogFor($user),
+			$isRibbon => $quest->genericRibbonLogFor($user),
+			default => $user->questLogs()->where('quest_id', $quest->id)->first(),
+		};
 		$userLevel = $user->level;
 		$questLevel = $quest->min_level;
 		$isEditor = ($user->hasRole('manager') || $user->hasRole('admin'));
@@ -121,7 +123,7 @@
 
 				<div class="p-0"> {{-- BUTTONS: BEGIN --}}
 
-					@if(!$isRibbon && ((!$questLog && ($userLevel > 0 || $questLevel == 0)) || $questDropped || ($isRegistration && !$questAccepted && !$questCompleted)))
+					@if((!$questLog && ($userLevel > 0 || $questLevel == 0)) || $questDropped || ($isRegistration && !$questAccepted && !$questCompleted))
 						<form action="{{ route('quests.accept', $quest->id) }}" method="POST">
 							@csrf
 							<div class="mx-auto">
@@ -149,10 +151,14 @@
 						@endunless
 					@endif
 
-					@if($questAccepted && !$isRegistration && !$isRibbon)
-						<div class="mx-auto">
-							<a href="{{ route('quest-log.complete-form', $questLog) }}" class="tg-button-green">Complete Quest</a>
-						</div>
+					@if($questAccepted && !$isRegistration)
+						@if($isRibbon)
+							<a href="{{ $quest->ribbonEntryUrl() }}" rel="noreferrer" class="tg-button-green">Register a Ribbon</a>
+						@else
+							<div class="mx-auto">
+								<a href="{{ route('quest-log.complete-form', $questLog) }}" class="tg-button-green">Complete Quest</a>
+							</div>
+						@endif
 						<div class="mx-auto">
 							<a href="{{ route('quest-log.drop-confirm', $questLog) }}" class="tg-button-gray">Drop Quest</a>
 						</div>
@@ -175,7 +181,7 @@
 
 			<div class="content-secondary md:order-first"> {{-- LEFT_COLUMN: BEGIN --}}
 				<div class="bg-white p-4 rounded-md shadow-inner"> {{-- QUEST BODY: BEGIN --}}
-					@if ($questCompleted)
+					@if ($questCompleted && !$isRibbon)
 						<div class="text-2xl font-bold text-seance-900 bg-gray-300 py-1 my-2 text-center">Quest Complete!</div>
 						<x-default-value :escape='FALSE' :value="$quest->complete_text" default="<p>You have completed this quest!</p>"/>
 

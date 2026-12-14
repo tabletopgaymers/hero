@@ -8,7 +8,11 @@
 			<polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
 		</svg>
 		<span class="text-sm text-seance-700">
-			{{ $questLog->xp_awarded + $questLog->xp_bonus }} xp
+			@if ($quest->isRibbon() && $questLog->status === 'Accepted')
+				XP is set when you register your ribbon.
+			@else
+				{{ $questLog->xp_awarded + $questLog->xp_bonus }} xp
+			@endif
 			@if($questLog->xp_bonus > 0)
 				({{ $questLog->xp_awarded }} + {{ $questLog->xp_bonus }} bonus xp)
 			@endif
@@ -22,7 +26,7 @@
 	@unless ($quest->isHiddenRibbon())
 		<div class="mt-4 flex justify-between">
 			<a href="{{ route('quests.show', $quest->id) }}" class="px-4 py-2 bg-seance-600 hover:bg-seance-700 text-white rounded-md">
-				View Quest
+				{{ $quest->isRibbon() ? 'View Generic Quest' : 'View Quest' }}
 			</a>
 		</div>
 	@endunless

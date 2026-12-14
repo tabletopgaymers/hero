@@ -36,6 +36,7 @@ return [
 	],
 
 	'signup' => [
+		'origin' => env('HERO_SIGNUP_ORIGIN'),
 		'ribbon_visible' => env('HERO_RIBBON_QUEST_VISIBLE', false),
 	],
 

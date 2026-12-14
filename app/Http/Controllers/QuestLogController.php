@@ -6,6 +6,7 @@ use App\Models\Quest;
 use App\Models\QuestLog;
 use App\Models\User;
 use App\Rules\ExcludeMimes;
+use App\Services\RibbonQuest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
@@ -26,7 +27,8 @@ class QuestLogController extends Controller
 		$user = $request->user();
 
 		// Eager load quest log entries with associated quest data
-		$acceptedQuests = auth()->user()->questLogs()->where('status', 'Accepted')->with('quest')->get();
+		$acceptedQuests = $user->questLogs()->where('status', 'Accepted')
+			->whereHas('quest', fn ($quest) => $quest->playerVisible())->with('quest')->get();
 		$completedQuests = auth()->user()->questLogs()->where('status', 'Completed')->with(['quest', 'ribbonAward'])->get();
 		$bonusWaiting = (int) $user->level === 0 && $acceptedQuests->isEmpty() && $completedQuests->isEmpty()
 			&& \App\Models\RibbonAward::pending()->where('ribbon_awards.user_id', $user->id)->where('xp', '>', 0)->exists();
@@ -297,16 +299,15 @@ class QuestLogController extends Controller
 			abort(403, 'Unauthorized');
 		}
 
-		abort_if($questLog->quest->isHeroRegistration() || $questLog->quest->isRibbon(), 403, 'System quests cannot be dropped.');
-
-		/*$validatedData = $request->validate([
-			'feedback' => 'nullable|string',
-		]);*/
-
-		$questLog->update([
-			'status' => 'Dropped',
-
-		]);
+		abort_if($questLog->quest->isHeroRegistration(), 403);
+		if ($questLog->quest->isRibbon())
+		{
+			RibbonQuest::drop($questLog, $request->user());
+		}
+		else
+		{
+			$questLog->update(['status' => 'Dropped']);
+		}
 
 		// Log this happened
 		activity()
@@ -324,7 +325,11 @@ class QuestLogController extends Controller
 			abort(403, 'Unauthorized');
 		}
 
-		abort_if($questLog->quest->isHeroRegistration() || $questLog->quest->isRibbon(), 403, 'System quests cannot be dropped.');
+		abort_if($questLog->quest->isHeroRegistration() || $questLog->quest->isHiddenRibbon(), 403);
+		if ($questLog->quest->isRibbon())
+		{
+			abort_unless($questLog->status === 'Accepted' && !$questLog->ribbonAward, 403);
+		}
 
 		return view('quest-logs.drop-confirm', compact('questLog'));
 	}

@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Quest;
+use App\Models\QuestLog;
+use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +14,42 @@ class RibbonQuest
 {
 	private const TITLE = 'Register Ribbon Bonus Quest';
 	private const UTC_FORMAT = 'Y-m-d H:i:s.u';
+
+	private static function lockedLog(Quest $quest, User $user): ?QuestLog
+	{
+		// Use the same user lock as award posting, then recheck eligibility and visibility.
+		$hero = User::lockForUpdate()->findOrFail($user->id);
+		$current = Quest::where('system_key', Quest::RIBBON_KEY)->sharedLock()->findOrFail($quest->id);
+		abort_if($current->isHiddenRibbon(), 404);
+		abort_unless($hero->hasVerifiedEmail() && $hero->level >= $current->min_level
+			&& Quest::availableRegistration()->first()?->registrationLogFor($hero)?->status === 'Completed', 403);
+
+		return $current->genericRibbonLogFor($hero);
+	}
+
+	public static function accept(Quest $quest, User $user): void
+	{
+		DB::transaction(function () use ($quest, $user) {
+			$log = self::lockedLog($quest, $user);
+			if ($log && $log->status !== 'Dropped')
+			{
+				return;
+			}
+
+			$log ??= $user->questLogs()->make(['quest_id' => $quest->id]);
+			$log->fill(['status' => 'Accepted', 'accepted_at' => now()])->saveOrFail();
+		});
+	}
+
+	public static function drop(QuestLog $log, User $user): void
+	{
+		DB::transaction(function () use ($log, $user) {
+			$current = self::lockedLog($log->quest, $user);
+			abort_unless($current?->status === 'Accepted' && $current->is($log), 403);
+			$current->status = 'Dropped';
+			$current->saveOrFail();
+		});
+	}
 
 	public static function setup(): Quest
 	{

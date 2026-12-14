@@ -52,16 +52,37 @@ class Quest extends Model
 		return $this->system_key === self::RIBBON_KEY;
 	}
 
+	public static function ribbonEntryUrl(): ?string
+	{
+		// Only the local pair is approved. Never forward an arbitrary configured URL.
+		if (config('services.signup.ribbon_visible') === true && app()->environment('local')
+			&& config('app.url') === 'https://tg-hero.test' && config('services.signup.origin') === 'https://tg-signup.test')
+		{
+			return 'https://tg-signup.test/?source=hero';
+		}
+
+		return null;
+	}
+
+	public function genericRibbonLogFor(User $hero): ?QuestLog
+	{
+		return $hero->questLogs()->where('quest_id', $this->id)
+			->where(fn ($logs) => $logs->whereHas('ribbonAward', fn ($award) => $award->where('event_id', 0))
+				->orWhere(fn ($open) => $open->whereIn('status', ['Accepted', 'Dropped'])->doesntHave('ribbonAward')))
+			->orderByRaw("CASE status WHEN 'Completed' THEN 0 WHEN 'Accepted' THEN 1 ELSE 2 END")
+			->first();
+	}
+
 	public function isHiddenRibbon(): bool
 	{
-		return $this->isRibbon() && (config('services.signup.ribbon_visible') !== true || $this->status !== 'Active');
+		return $this->isRibbon() && (self::ribbonEntryUrl() === null || $this->status !== 'Active');
 	}
 
 	public function scopePlayerVisible(Builder $query): Builder
 	{
 		return $query->where(function (Builder $visible) {
 			$visible->whereNull('quests.system_key')->orWhere('quests.system_key', '!=', self::RIBBON_KEY);
-			if (config('services.signup.ribbon_visible') === true)
+			if (self::ribbonEntryUrl() !== null)
 			{
 				$visible->orWhere('quests.status', 'Active');
 			}
