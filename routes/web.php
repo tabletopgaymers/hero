@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\AdminInvitationController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HeroController;
@@ -186,6 +187,13 @@ Route::middleware('auth')->group(function()
 
 		Route::middleware([Admin::class])->group(function()
 		{
+			Route::prefix('admin/invitations')->name('admin.invitations.')->controller(AdminInvitationController::class)->group(function () {
+				Route::get('/', 'index')->name('index');
+				Route::post('filter', 'filter')->name('filter');
+				Route::post('{id}/resend', 'resend')->whereNumber('id')->middleware('throttle:6,1,admin-resend:')->name('resend');
+				Route::post('{id}/revoke', 'revoke')->whereNumber('id')->name('revoke');
+			});
+
 			Route::resource('categories', CategoryController::class);
 			Route::get('/admin/activity-log', [ActivityLogController::class, 'index'])->name('activitylog');
 		});

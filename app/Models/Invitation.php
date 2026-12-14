@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -31,10 +32,14 @@ class Invitation extends Model
 		return hash('sha256', app()->environment() . '|' . config('app.url'));
 	}
 
+	public function scopeInEnvironment(Builder $query): Builder
+	{
+		return $query->where('environment_key', self::environmentKey());
+	}
+
 	public static function forToken(#[\SensitiveParameter] string $token): ?self
 	{
-		return static::where('environment_key', self::environmentKey())
-			->where('token_hash', hash('sha256', $token))->first();
+		return static::inEnvironment()->where('token_hash', hash('sha256', $token))->first();
 	}
 
 	private static function eligible(string $email, ?User $user): bool
