@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\QuestLog;
 use App\Observers\QuestLogObserver;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Blade;
 use App\View\Components\DateUserTimeZone;
@@ -56,6 +58,13 @@ class AppServiceProvider extends ServiceProvider
 	{
 		// Register QuestLog observer
 		QuestLog::observe(QuestLogObserver::class);
+
+		Event::listen(Login::class, function (Login $login) {
+			if ($login->guard === 'web')
+			{
+				session()->put('hero.setup', $login->user->setup_invitation_id);
+			}
+		});
 
 		// Register custom Blade components
 		Blade::component('date-user-time-zone', DateUserTimeZone::class);

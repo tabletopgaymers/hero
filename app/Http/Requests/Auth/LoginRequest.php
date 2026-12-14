@@ -6,6 +6,7 @@ use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -42,7 +43,13 @@ class LoginRequest extends FormRequest
 	{
 		$this->ensureIsNotRateLimited();
 
-		if (!Auth::attempt($this->only('email', 'password'), $this->boolean('remember')))
+		// Login can rehash a password and issue a remember token. Serialize it with setup.
+		$authenticated = DB::transaction(fn () => Auth::attempt(
+			$this->only('email', 'password') + ['lock' => fn ($query) => $query->lockForUpdate()],
+			$this->boolean('remember')
+		));
+
+		if (!$authenticated)
 		{
 			RateLimiter::hit($this->throttleKey());
 

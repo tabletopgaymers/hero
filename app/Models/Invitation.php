@@ -5,7 +5,10 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 class Invitation extends Model
@@ -38,6 +41,48 @@ class Invitation extends Model
 	{
 		return !$user || ($user->ever_verified === false && !$user->hasVerifiedEmail()
 			&& Str::lower($user->email) === $email);
+	}
+
+	public function accept(?int $signedInId, #[\SensitiveParameter] string $password): ?User
+	{
+		return DB::transaction(function () use ($signedInId, $password) {
+			// Lock in issuance order. Neither the preview nor an earlier lookup is authoritative.
+			$user = User::where('email', $this->email)->lockForUpdate()->first();
+			$current = static::whereKey($this->id)->where('environment_key', self::environmentKey())
+				->where('token_hash', $this->token_hash)->where('is_current', true)->lockForUpdate()->first();
+
+			if (!$current || $current->email !== $this->email || $current->user_id !== $user?->id
+				|| ($signedInId !== null && $signedInId !== $current->user_id)
+				|| !self::eligible($current->email, $user)
+				|| now('UTC')->gte(CarbonImmutable::parse($current->expires_at, 'UTC')))
+			{
+				return null;
+			}
+
+			if ($user && Hash::check($password, $user->password))
+			{
+				throw ValidationException::withMessages(['password' => 'Choose a different password.']);
+			}
+
+			$user ??= new User([
+				'email' => $current->email,
+				'name' => 'Commoner ' . random_int(100000, 999999),
+				'timezone' => 'UTC',
+			]);
+			$user->password = Hash::make($password);
+			$user->setRememberToken(Str::random(60));
+			$user->setup_invitation_id = $current->id;
+			$user->email_verified_at = now();
+			$user->saveOrFail();
+			Password::broker()->deleteToken($user);
+
+			$current->user_id = $user->id;
+			$current->accepted_at = now('UTC');
+			$current->is_current = null;
+			$current->saveOrFail();
+
+			return $user;
+		}, 3);
 	}
 
 	// A preview is advisory. Redemption must recheck the invitation and user under lock.

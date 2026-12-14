@@ -48,6 +48,7 @@ class User extends Authenticatable implements MustVerifyEmail
 		'password',
 		'remember_token',
 		'ever_verified',
+		'setup_invitation_id',
 	];
 
 	protected static function booted()
@@ -171,6 +172,7 @@ class User extends Authenticatable implements MustVerifyEmail
 		return [
 			'email_verified_at' => 'datetime',
 			'ever_verified' => 'boolean',
+			'setup_invitation_id' => 'integer',
 			'password' => 'hashed',
 		];
 	}

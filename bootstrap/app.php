@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureCurrentSetup;
 use App\Http\Middleware\LevelUpNotificationMiddleware;
 use App\Http\Middleware\UnauthenticatedVerifyEmail;
 use App\Services\TurnstileVerification;
@@ -22,6 +23,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
 	->withMiddleware(function(Middleware $middleware)
 	{
 		$middleware->redirectGuestsTo(fn () => route('sign-in'));
+		$middleware->web(append: [EnsureCurrentSetup::class]);
 		$middleware->appendToGroup('auth', [
 			Authenticate::class,
 			LevelUpNotificationMiddleware::class,
