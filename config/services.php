@@ -37,6 +37,8 @@ return [
 
 	'signup' => [
 		'origin' => env('HERO_SIGNUP_ORIGIN'),
+		'api_enabled' => env('HERO_SIGNUP_API_ENABLED', false),
+		'api_key' => env('HERO_SIGNUP_API_KEY'),
 		'ribbon_visible' => env('HERO_RIBBON_QUEST_VISIBLE', false),
 	],
 

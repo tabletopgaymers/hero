@@ -36,30 +36,34 @@ class RibbonAwards
 	}
 
 	// Caller supplies validated Signup fields. Let reconciliation abort the whole delivery.
-	public static function record(string $email, int $eventId, string $name, CarbonInterface $acceptedAt): string
+	public static function record(string $email, int $eventId, string $name, CarbonInterface $acceptedAt, bool $dryRun = false): string
 	{
 		$email = Str::lower(trim($email));
 
-		return DB::transaction(function () use ($email, $eventId, $name, $acceptedAt) {
+		return DB::transaction(function () use ($email, $eventId, $name, $acceptedAt, $dryRun) {
 			$user = User::where('email', $email)->lockForUpdate()->first();
-			self::ensureRecipient($email);
-			$recipient = DB::table('ribbon_recipients')->where('email', $email)->lockForUpdate()->firstOrFail();
+			if (!$dryRun)
+			{
+				self::ensureRecipient($email);
+			}
+			$recipient = DB::table('ribbon_recipients')->where('email', $email)->lockForUpdate()->first();
 			$user ??= User::where('email', $email)->lockForUpdate()->first();
 
-			if ($recipient->environment_key !== Invitation::environmentKey() || $recipient->email !== $email
+			if (($recipient && ($recipient->environment_key !== Invitation::environmentKey() || $recipient->email !== $email))
 				|| ($user && (Str::lower($user->email) !== $email || $user->ever_verified === null))
-				|| ($recipient->user_id && $recipient->user_id !== $user?->id))
+				|| ($recipient?->user_id && $recipient->user_id !== $user?->id))
 			{
 				throw new \DomainException('reconciliation_required');
 			}
 
 			$instant = $acceptedAt->copy()->utc()->format('Y-m-d H:i:s.u');
-			$prior = RibbonAward::where('recipient_id', $recipient->id)->where('event_id', $eventId)->lockForUpdate()->first();
+			$prior = RibbonAward::where('recipient_id', $recipient?->id)->where('event_id', $eventId)->lockForUpdate()->first();
 			if ($prior && ($prior->needs_review || $instant < $prior->accepted_at))
 			{
 				throw new \DomainException('reconciliation_required');
 			}
 
+			$quest = Quest::where('system_key', Quest::RIBBON_KEY)->sharedLock()->firstOrFail();
 			if (!$prior)
 			{
 				if ($user && RibbonAward::where('user_id', $user->id)->where('event_id', $eventId)->lockForUpdate()->exists())
@@ -67,15 +71,18 @@ class RibbonAwards
 					throw new \DomainException('reconciliation_required');
 				}
 
-				$quest = Quest::where('system_key', Quest::RIBBON_KEY)->sharedLock()->firstOrFail();
 				$xp = RibbonQuest::rewardAt($quest, $acceptedAt) ?? throw new \DomainException('reconciliation_required');
+				if ($dryRun)
+				{
+					return 'recorded';
+				}
 				RibbonAward::insert([
 					'recipient_id' => $recipient->id, 'event_id' => $eventId, 'event_name' => $name,
 					'accepted_at' => $instant, 'xp' => $xp,
 				]);
 			}
 
-			if ($user?->hasVerifiedEmail())
+			if (!$dryRun && $user?->hasVerifiedEmail())
 			{
 				self::claim($user);
 			}

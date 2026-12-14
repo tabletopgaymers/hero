@@ -17,7 +17,7 @@ class Invitation extends Model
 {
 	public $timestamps = false;
 
-	protected $hidden = ['token', 'token_hash', 'email'];
+	protected $hidden = ['token', 'token_hash', 'email', 'signup_details'];
 	protected $fillable = [
 		'environment_key', 'email', 'user_id', 'origin', 'token', 'token_hash',
 		'issued_at', 'expires_at', 'is_current',
@@ -25,7 +25,7 @@ class Invitation extends Model
 
 	protected function casts(): array
 	{
-		return ['token' => 'encrypted', 'user_id' => 'integer', 'is_current' => 'boolean'];
+		return ['signup_details' => 'encrypted:array', 'token' => 'encrypted', 'user_id' => 'integer', 'is_current' => 'boolean'];
 	}
 
 	public static function environmentKey(): string
@@ -72,6 +72,8 @@ class Invitation extends Model
 
 			$user ??= new User([
 				'email' => $current->email,
+				'first_name' => $current->signup_details['first_name'] ?? null,
+				'last_name' => $current->signup_details['last_name'] ?? null,
 				'name' => 'Commoner ' . random_int(100000, 999999),
 				'timezone' => 'UTC',
 			]);
@@ -170,6 +172,12 @@ class Invitation extends Model
 				'issued_at' => $issued,
 				'expires_at' => $issued->addDays(15),
 			]);
+
+			if ($expired && $previous->signup_details && !$invitation->signup_details)
+			{
+				$invitation->signup_details = $previous->signup_details;
+				$invitation->saveOrFail();
+			}
 
 			return $invitation->email === $email && $invitation->user_id === $user?->id ? $invitation : null;
 		}, 3);

@@ -14,7 +14,7 @@ class OnboardingLink extends Model
 	protected $casts = ['token' => 'encrypted'];
 	private const UTC = 'Y-m-d H:i:s.u';
 
-	private static function purposeFor(User $user): ?string
+	public static function purposeFor(User $user): ?string
 	{
 		return match (true) {
 			$user->hasVerifiedEmail() => 'sign-in',

@@ -13,6 +13,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 
+Illuminate\Support\Facades\Schedule::call(fn () => App\Services\RibbonRegistration::clearExpiredResults())
+	->name('hero:expire-ribbon-replays')->hourly()
+	->when(fn () => filled(config('services.signup.origin')) && Illuminate\Support\Facades\Schema::hasTable('ribbon_requests'));
+
 Artisan::command('inspire', function()
 {
 	$this->comment(Inspiring::quote());
