@@ -6,7 +6,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 use App\Models\Invitation;
@@ -19,7 +18,6 @@ use App\Models\QuestLog;
 use App\Models\User;
 use Carbon\CarbonTimeZone;
 use Mews\Purifier\Purifier;
-use Spatie\Newsletter\Facades\Newsletter;
 
 class ProfileController extends Controller
 {
@@ -125,17 +123,6 @@ class ProfileController extends Controller
 		if ($result instanceof RedirectResponse)
 		{
 			return $result;
-		}
-
-		$hero = $result;
-
-		if (config('app.env') !== 'stage' && $request->input('newsletter_opt_in')) {
-			try {
-				Newsletter::subscribe('otterholik@gmail.com', ['FNAME' => $hero->first_name , 'LNAME' => $hero->last_name, 'HERO' => $hero->name, 'ZIPCODE' => $hero->zip_code ], listName: 'subscribers');
-			} catch (\Exception $e) {
-				// Handle any errors from the Mailchimp API (e.g., log them)
-				Log::error('Mailchimp subscription error: ' . $e->getMessage());
-			}
 		}
 
 		return redirect()->route('quest-log.index')

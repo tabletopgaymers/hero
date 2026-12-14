@@ -47,9 +47,11 @@
 							{{ __('Activity Log') }}
 						</x-nav-link>
 					@endif
-					<x-nav-link :href="route('default.styles')" :active="request()->routeIs('default.styles')">
-						{{ __('Styles') }}
-					</x-nav-link>
+					@if (config('app.env') !== 'production')
+						<x-nav-link :href="route('default.styles')" :active="request()->routeIs('default.styles')">
+							{{ __('Styles') }}
+						</x-nav-link>
+					@endif
 				</div>
 			</div>
 
