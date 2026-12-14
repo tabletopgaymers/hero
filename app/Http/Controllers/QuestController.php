@@ -37,6 +37,15 @@ class QuestController extends Controller implements HasMiddleware
 	 */
 	public function index(Request $request): View
 	{
+		$user = $request->user();
+		$registration = Quest::availableRegistration()->first();
+		$status = $registration?->registrationLogFor($user)?->status;
+		if ($status !== 'Completed')
+		{
+			// Board filters and pagination must never hide the tutorial or expose other quests.
+			return view('quests.index', compact('registration', 'status'));
+		}
+
 		$query = Quest::with('category');
 
 		// Filtering by Category
@@ -51,21 +60,9 @@ class QuestController extends Controller implements HasMiddleware
 			$query->where('title', 'like', '%' . $request->input('search') . '%');
 		}
 
-		// Limit by hero level if the user is authenticated and not a manager
-//        if (auth()->check() && !auth()->user()->hasRole('manager')) {
-//            $query->where('min_level', '<=', auth()->user()->level);
-//        }
-
-		// Limit Level 0 Heroes to Level 0 Quests, unless they are a manager.
-		$user = auth()->user();
-		if (auth()->check())
+		if ($user->level == 0 && !$user->hasRole('manager'))
 		{
-
-			if ($user->level == 0 && !$user->hasRole('manager'))
-			{
-				// Level 0 heroes see only level 0 quests
-				$query->where('min_level', '=', 0);
-			}
+			$query->where('min_level', 0);
 		}
 
 		if(!$user->hasRole('manager')){
@@ -141,7 +138,7 @@ class QuestController extends Controller implements HasMiddleware
 			->performedOn($quest)
 			->log('Quest created');
 
-		return redirect()->route('quests.show', $quest->id)->with('success', 'QUEST CREATED!');
+		return to_route($quest->staffRouteFor($request->user()), $quest)->with('success', 'QUEST CREATED!');
 	}
 
 	/**
@@ -271,7 +268,7 @@ class QuestController extends Controller implements HasMiddleware
 			->performedOn($quest)
 			->log('Quest updated');
 
-		return redirect()->route('quests.show', $quest->id)->with('success', 'QUEST UPDATED!');
+		return to_route($quest->staffRouteFor(auth()->user()), $quest)->with('success', 'QUEST UPDATED!');
 	}
 
 	/**
@@ -290,7 +287,7 @@ class QuestController extends Controller implements HasMiddleware
 		{
 			if ($quest->questLogs()->exists())
 			{
-				return redirect()->route('quests.show', $quest)->with('error', 'Cannot delete quest with associated quest logs.');
+				return to_route($quest->staffRouteFor($request->user()), $quest)->with('error', 'Cannot delete quest with associated quest logs.');
 			}
 
 			// Delete associated files
@@ -317,6 +314,7 @@ class QuestController extends Controller implements HasMiddleware
 			{
 				// Serialize acceptance and completion on the Hero's row.
 				$hero = User::query()->lockForUpdate()->findOrFail($user->id);
+				abort_unless($hero->hasVerifiedEmail() && Quest::availableRegistration()->whereKey($quest->id)->exists(), 403);
 				$log = $quest->registrationLogFor($hero);
 
 				if ($log && in_array($log->status, ['Accepted', 'Completed'], true))

@@ -222,7 +222,7 @@
 			@endunless
 			<div class="mx-auto">
 				<button type="submit" class="tg-button-green" style="width: 100%">{{ $submitButtonText }}</button>
-				<a href="{{ url()->previous() }}" class="tg-button-gray">Cancel</a>
+				<a href="{{ url()->previous() === url()->current() ? route('quests.index') : url()->previous() }}" class="tg-button-gray">Cancel</a>
 			</div>
 
 		</div>

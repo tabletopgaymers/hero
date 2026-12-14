@@ -4,9 +4,8 @@
 	</x-slot>
 
 	<div class="main-content">
-		<p>After you complete this registration, you will be promoted to <strong>Level 1</strong> and
-			will be able to view and accept other quests. If you ever need to change this information, you can
-			do so by visiting your Profile in the Account menu.</p>
+		<p>Complete your profile to earn <strong>{{ \App\Models\Quest::HERO_REGISTRATION_XP }} XP</strong>
+			and unlock other quests. You can update this information later from your Profile in the Account menu.</p>
 		<form method="POST" action="{{ route('profile.submit-hero-registration') }}">
 			@csrf
 			@method('post')

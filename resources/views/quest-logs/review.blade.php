@@ -41,7 +41,7 @@
 
 		<div class="col-span-1 md:col-span-4 space-y-4 md:order-first">
 			<div class="main-content pt-0">
-				<h2><a href="{{ route('quests.show', $questLog->quest->id) }}">{{ $questLog->quest->title }}</a></h2>
+				<h2><a href="{{ route($questLog->quest->staffRouteFor(auth()->user()), $questLog->quest) }}">{{ $questLog->quest->title }}</a></h2>
 				<h3>Feedback</h3>
 				<div class="bg-gray-50 px-2 py-0 rounded-md border border-gray-500 mb-4">
 					<x-default-value :escape='FALSE' :value="$questLog->feedback" :default="'<p><em>no feedback provided</em></p>'"/>

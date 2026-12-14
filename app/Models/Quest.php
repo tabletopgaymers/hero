@@ -67,6 +67,20 @@ class Quest extends Model
 		});
 	}
 
+	public function scopeAvailableRegistration(Builder $query): Builder
+	{
+		return $query->heroRegistration()->where('status', 'Active')
+			->where('min_level', 0)->where('xp', self::HERO_REGISTRATION_XP);
+	}
+
+	// Staff saves and reviews must not send an unfinished Hero into a locked player page.
+	public function staffRouteFor(User $editor): string
+	{
+		$registration = static::availableRegistration()->first();
+		return $registration && ($registration->is($this) || $registration->registrationLogFor($editor)?->status === 'Completed')
+			? 'quests.show' : 'quests.edit';
+	}
+
 	public function isHeroRegistration(): bool
 	{
 		return $this->system_key === self::HERO_REGISTRATION_KEY

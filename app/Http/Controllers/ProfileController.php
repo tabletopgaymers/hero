@@ -36,7 +36,7 @@ class ProfileController extends Controller
 	{
 		$hero = Auth::user();
 
-		$quest = Quest::heroRegistration()->first();
+		$quest = Quest::availableRegistration()->first();
 		if ($quest === null)
 		{
 			return redirect()->route('quests.index')->with('warning', 'Hero Registration is unavailable.');
@@ -64,15 +64,15 @@ class ProfileController extends Controller
 	 */
 	public function submitHeroRegistration(Request $request, Purifier $purifier): RedirectResponse
 	{
-		$quest = Quest::heroRegistration()->first();
-		if ($quest === null)
-		{
-			return redirect()->route('quests.index')->with('warning', 'Hero Registration is unavailable.');
-		}
-
-		$result = DB::transaction(function() use ($request, $purifier, $quest): User|RedirectResponse
+		$result = DB::transaction(function() use ($request, $purifier): User|RedirectResponse
 		{
 			$hero = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+			$quest = Quest::availableRegistration()->first();
+			if (!$quest || !$hero->hasVerifiedEmail())
+			{
+				return redirect()->route('quests.index')->with('warning', 'Hero Registration is unavailable.');
+			}
+
 			$questLog = $quest->registrationLogFor($hero);
 			if ($redirect = $this->heroRegistrationRedirect($quest, $questLog))
 			{

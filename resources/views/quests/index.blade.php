@@ -9,8 +9,23 @@
 		@endif
 	</x-slot>
 
-	{{-- Search and Filter Form --}}
-	@if(Auth::user()->level > 0)
+	@unless (isset($quests))
+		<div class="mb-4 bg-white p-4 rounded-md shadow-md">
+			@if (!$registration)
+				<p role="alert">Hero Registration is unavailable. Please contact Tabletop Gaymers so we can restore the quest.</p>
+			@else
+				<h2>{{ $registration->title }}</h2>
+				@if ($status === 'Accepted')
+					<p>You’ve accepted this quest. Follow the instructions and complete your profile to unlock the Quest Board.</p>
+					<a class="tg-button-green" href="{{ route('quests.show', $registration) }}">Resume Hero Registration</a>
+				@else
+					<p>Open and accept your first quest, then complete your profile to earn {{ $registration->xp }} XP and unlock the Quest Board.</p>
+					<a class="tg-button-purple" href="{{ route('quests.show', $registration) }}">Open Hero Registration</a>
+				@endif
+			@endif
+		</div>
+	@else
+		{{-- Search and Filter Form --}}
 		<div class="main-search">
 			<form action="{{ route('quests.index') }}" method="GET">
 				<div class="flex items-center space-x-4">
@@ -26,12 +41,6 @@
 				</div>
 			</form>
 		</div>
-	@else
-		<div class="mb-4 bg-white p-4 rounded-md shadow-md">
-			<h2>Greetings, Traveller!</h2>
-			<p>We've been expecting you. You will need to complete the "<strong>Hero Registration</strong>" quest below before you can accept any other quests. Your legend awaits!</p>
-		</div>
-	@endif
 
 	{{-- Quest Table --}}
 	<div class="main-table">
@@ -101,4 +110,5 @@
 		</table>
 	</div>
 	{{ $quests->appends(request()->except('page'))->links() }}
+	@endunless
 </x-app-layout>

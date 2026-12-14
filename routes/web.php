@@ -12,6 +12,7 @@ use App\Http\Controllers\QuestLogController;
 use App\Http\Middleware\Admin;
 use App\Http\Middleware\BlockStageGoogle;
 use App\Http\Middleware\Manager;
+use App\Http\Middleware\RequireHeroRegistration;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Cookie;
 use App\Http\Controllers\ServeFileController;
@@ -52,7 +53,8 @@ Route::middleware(BlockStageGoogle::class)->group(function()
 
 Route::middleware('auth')->group(function()
 {
-	Route::get('/report', [ReportController::class, 'index'])->name('report.index');
+	Route::get('/report', [ReportController::class, 'index'])
+		->middleware(RequireHeroRegistration::class . ':review')->name('report.index');
 
 
 
@@ -65,12 +67,14 @@ Route::middleware('auth')->group(function()
 	// Serve quest files that have been uploaded by Managers
 	// http://hero.test/storage/quests/2/sample.pdf
 	Route::get('/storage/quests/{questId}/{filename}', [ServeFileController::class, 'serveQuestFile'])
+		->middleware(RequireHeroRegistration::class . ':review')
 		->where('questId', '[0-9]+')  // Ensure questId is a number
 		->where('filename', '.*');  // Allow any filename
 
 	// Serve quest files that have been uploaded by Heroes
 	// http://hero.test/storage/feedback/2/14/another-file-20240705-190436.pdf
 	Route::get('/storage/feedback/{questId}/{questLogId}/{filename}', [ServeFileController::class, 'serveQuestLogFile'])
+		->middleware(RequireHeroRegistration::class . ':review')
 		->where('questId', '[0-9]+')  // Ensure questId is a number
 		->where('questLogId', '[0-9]+')  // Ensure questLogId is a number
 		->where('filename', '.*');  // Allow any filename
@@ -133,18 +137,23 @@ Route::middleware('auth')->group(function()
 		 * Quests and Quest Logs
 		 *******************************************************************************************/
 
-		Route::resource('quests', QuestController::class);
-		Route::post('/quests/{quest}/accept', [QuestController::class, 'accept'])->name('quests.accept');
+		Route::resource('quests', QuestController::class)->middlewareFor('show', RequireHeroRegistration::class);
+		Route::post('/quests/{quest}/accept', [QuestController::class, 'accept'])
+			->middleware(RequireHeroRegistration::class)->name('quests.accept');
 		Route::get('/quests/{quest}/duplicate', [QuestController::class, 'duplicate'])->name('quests.duplicate');
 		Route::get('/quests/{quest}/confirm-delete', [QuestController::class, 'destroy'])->name('quests.confirm-delete');
 
 		Route::get('/quest-log', [QuestLogController::class, 'index'])->name('quest-log.index');
 
-		Route::get('/quest-log/{questLog}/complete', [QuestLogController::class, 'showCompleteForm'])->name('quest-log.complete-form');
-		Route::post('/quest-log/{questLog}/complete', [QuestLogController::class, 'complete'])->name('quest-log.complete');
+		Route::get('/quest-log/{questLog}/complete', [QuestLogController::class, 'showCompleteForm'])
+			->middleware(RequireHeroRegistration::class)->name('quest-log.complete-form');
+		Route::post('/quest-log/{questLog}/complete', [QuestLogController::class, 'complete'])
+			->middleware(RequireHeroRegistration::class)->name('quest-log.complete');
 
-		Route::get('/quest-log/{questLog}/drop-confirm', [QuestLogController::class, 'confirmDrop'])->name('quest-log.drop-confirm');
-		Route::post('/quest-log/{questLog}/drop', [QuestLogController::class, 'drop'])->name('quest-log.drop');
+		Route::get('/quest-log/{questLog}/drop-confirm', [QuestLogController::class, 'confirmDrop'])
+			->middleware(RequireHeroRegistration::class)->name('quest-log.drop-confirm');
+		Route::post('/quest-log/{questLog}/drop', [QuestLogController::class, 'drop'])
+			->middleware(RequireHeroRegistration::class)->name('quest-log.drop');
 
 		Route::middleware(RoleMiddleware::using(['admin', 'manager']))->group(function()
 		{
