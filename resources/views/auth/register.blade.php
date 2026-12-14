@@ -3,7 +3,7 @@
 		<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 	@endif
 
-	<div class="main-content">
+	<div class="main-content max-[345px]:-mx-2 max-[345px]:px-1">
 		<h2 class="text-2xl font-bold text-seance-800 mb-4">Join the Adventure</h2>
 
 		<form method="POST" action="{{ route('register') }}" class="space-y-4">
@@ -36,7 +36,7 @@
 			<div>
 				@if ($turnstileReady)
 					<div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}"
-						 data-action="{{ \App\Services\TurnstileVerification::ACTION }}" data-size="compact" data-appearance="interaction-only"></div>
+						 data-action="{{ \App\Services\TurnstileVerification::ACTION }}" data-size="flexible" data-appearance="interaction-only"></div>
 					<noscript><p>Enable JavaScript to complete the security check.</p></noscript>
 				@elseif (!$errors->has('cf-turnstile-response'))
 					<p class="text-sm text-red-600">The security check is temporarily unavailable. Please try again.</p>
