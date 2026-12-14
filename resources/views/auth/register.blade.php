@@ -36,7 +36,8 @@
 			<div>
 				@if ($turnstileReady)
 					<div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}"
-						 data-action="{{ \App\Services\TurnstileVerification::ACTION }}" data-size="flexible" data-appearance="interaction-only"></div>
+						 data-action="{{ \App\Services\TurnstileVerification::ACTION }}" data-size="flexible"
+						 data-appearance="{{ config('services.turnstile.appearance', 'interaction-only') }}"></div>
 					<noscript><p>Enable JavaScript to complete the security check.</p></noscript>
 				@elseif (!$errors->has('cf-turnstile-response'))
 					<p class="text-sm text-red-600">The security check is temporarily unavailable. Please try again.</p>
