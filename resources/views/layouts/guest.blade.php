@@ -7,8 +7,9 @@
 
 	<title>{{ config('app.name', 'Hero') }}</title>
 
-	@if (request()->routeIs('invitations.*', 'verification.verify'))
+	@if (request()->routeIs('invitations.*', 'verification.verify', 'password.reset', 'onboarding.*'))
 		<meta name="referrer" content="no-referrer">
+		<meta http-equiv="Content-Security-Policy" content="default-src 'self'; form-action 'self'; base-uri 'none'">
 	@else
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

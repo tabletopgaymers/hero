@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Services\RibbonAwards;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
@@ -10,7 +9,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Password;
 
 class VerifyEmailController extends Controller
 {
@@ -35,11 +33,7 @@ class VerifyEmailController extends Controller
 			abort_unless($user->ever_verified && !$user->hasVerifiedEmail() && $user->email_change_id
 				&& hash_equals($user->emailChangeHash(), $hash), 403);
 
-			Password::broker()->deleteToken($user);
-			$user->email_change_id = null;
-			$user->email_verified_at = now();
-			$user->saveOrFail();
-			RibbonAwards::claim($user);
+			$user->confirmEmailChange();
 			return $user;
 		});
 

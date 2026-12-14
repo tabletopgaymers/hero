@@ -12,6 +12,11 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('onboarding/{token}', [InvitationController::class, 'preview'])
+	->whereUuid('token')->name('onboarding.show');
+Route::post('onboarding/{token}', [InvitationController::class, 'resume'])
+	->whereUuid('token')->middleware('throttle:6,1,onboarding:')->name('onboarding.resume');
+
 Route::get('invitations/{token}', [InvitationController::class, 'show'])
 	->whereUuid('token')->name('invitations.show');
 Route::post('invitations/{token}', [InvitationController::class, 'accept'])

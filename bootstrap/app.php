@@ -30,7 +30,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
 	})
 	->withExceptions(function(Exceptions $exceptions)
 	{
-		$exceptions->dontFlash([TurnstileVerification::FIELD]);
+		$exceptions->dontFlash([TurnstileVerification::FIELD, 'token']);
 	})->create();
 
 // Stop a stale cache from entering or leaving Stage before providers can act.

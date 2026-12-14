@@ -12,16 +12,17 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
+use Illuminate\Http\Response;
 
 class NewPasswordController extends Controller
 {
 	/**
 	 * Display the password reset view.
 	 */
-	public function create(Request $request): View
+	public function create(Request $request): Response
 	{
-		return view('auth.reset-password', ['request' => $request]);
+		return response()->view('auth.reset-password', ['request' => $request])
+			->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
 	}
 
 	/**

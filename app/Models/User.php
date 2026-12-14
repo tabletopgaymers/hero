@@ -83,6 +83,16 @@ class User extends Authenticatable implements MustVerifyEmail
 		]));
 	}
 
+	// Both confirmation paths validate the owner and current change under the user lock.
+	public function confirmEmailChange(): void
+	{
+		\Illuminate\Support\Facades\Password::broker()->deleteToken($this);
+		$this->email_change_id = null;
+		$this->email_verified_at = now();
+		$this->saveOrFail();
+		\App\Services\RibbonAwards::claim($this);
+	}
+
 	public function badges()
 	{
 		return $this->belongsToMany(Badge::class, 'hero_badge');

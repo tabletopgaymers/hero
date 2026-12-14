@@ -526,6 +526,8 @@ class ProfileController extends Controller
 
 			Password::broker()->deleteToken($hero);
 			RibbonAwards::rememberOwner($hero);
+			\App\Models\OnboardingLink::where('user_id', $hero->id)
+				->where('environment_key', Invitation::environmentKey())->delete();
 			$hero->email = $email;
 			$hero->email_verified_at = null;
 			$hero->email_change_id = (string) Str::uuid();
