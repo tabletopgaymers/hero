@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\RibbonAwards;
 use App\Models\User;
 use App\Services\RibbonQuest;
 use Illuminate\Console\Command;
@@ -100,6 +101,7 @@ Artisan::command('hero:bootstrap-admin', function(): int
 			$user->email_verified_at = now();
 			$user->save();
 			$user->assignRole($admin);
+			RibbonAwards::claim($user);
 		});
 	}
 	catch (QueryException)

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\RibbonAwards;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -115,7 +116,7 @@ class ProfileController extends Controller
 				'completed_at' => now(),
 				'xp_awarded' => Quest::HERO_REGISTRATION_XP,
 			]);
-			$hero->levelUp();
+			RibbonAwards::claim($hero, tutorialJustCompleted: true);
 
 			return $hero;
 		});
@@ -444,7 +445,12 @@ class ProfileController extends Controller
 
 		Auth::logout();
 
-		$user->delete();
+		DB::transaction(function () use ($user) {
+			$hero = User::lockForUpdate()->findOrFail($user->id);
+			abort_unless($hero->getAuthPassword() === $user->getAuthPassword(), 403);
+			RibbonAwards::rememberOwner($hero);
+			$hero->delete();
+		});
 
 		$request->session()->invalidate();
 		$request->session()->regenerateToken();
@@ -519,6 +525,7 @@ class ProfileController extends Controller
 			}
 
 			Password::broker()->deleteToken($hero);
+			RibbonAwards::rememberOwner($hero);
 			$hero->email = $email;
 			$hero->email_verified_at = null;
 			$hero->email_change_id = (string) Str::uuid();

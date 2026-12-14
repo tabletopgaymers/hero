@@ -8,6 +8,9 @@
 	<div class="main-content">
 		@if ($acceptedQuests->count() == 0 && $completedQuests->count() == 0)
 			<p class="text-center text-lg font-semibold">Visit the <a href="{{ route('quests.index') }}">Quest Board</a> to get started!</p>
+			@if ($bonusWaiting)
+				<p class="text-center">It looks like you have Bonus XP waiting for you!</p>
+			@endif
 		@else
 			<h2 class="mt-0">Accepted Quests</h2>
 			<div class="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">

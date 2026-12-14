@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Services\RibbonAwards;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
@@ -38,6 +39,7 @@ class VerifyEmailController extends Controller
 			$user->email_change_id = null;
 			$user->email_verified_at = now();
 			$user->saveOrFail();
+			RibbonAwards::claim($user);
 			return $user;
 		});
 

@@ -124,14 +124,16 @@ class User extends Authenticatable implements MustVerifyEmail
 		return ($xpInCurrentLevel / $totalXpForLevelUp) * 100;
 	}
 
-	public function calculateLevel()
+	public function calculateLevel(bool $lockTotals = false)
 	{
 		$xpThresholds = config('levels.thresholds');
+
+		$total = $this->totalxp($lockTotals);
 
 		// Find the highest level that the hero's XP meets or exceeds
 		foreach ($xpThresholds as $level => $threshold)
 		{
-			if ($this->totalxp() < $threshold)
+			if ($total < $threshold)
 			{
 				return $level - 1; // Return the previous level
 			}
@@ -140,10 +142,11 @@ class User extends Authenticatable implements MustVerifyEmail
 		return count($xpThresholds) - 1; // Maximum level (5 in this case) if XP exceeds the last threshold
 	}
 
-	public function totalxp()
+	public function totalxp(bool $lockTotals = false)
 	{
 		return $this->questLogs()
 			->where('status', 'Completed') // Only consider completed quests
+			->when($lockTotals, fn ($query) => $query->sharedLock())
 			->sum(
 				DB::raw('xp_awarded + COALESCE(xp_bonus, 0)') // Sum awarded XP and bonus XP (handle nulls)
 			);
@@ -155,13 +158,17 @@ class User extends Authenticatable implements MustVerifyEmail
 		return $levelNames[$this->level] ?? 'Unknown';
 	}
 
-	public function levelUp()
+	public function levelUp(bool $awardCrossedBadges = false)
 	{
-		$newLevel = $this->calculateLevel();
+		$newLevel = $this->calculateLevel($awardCrossedBadges);
 
 		if ($newLevel > $this->level)
 		{
-			// Level Up!
+			if ($awardCrossedBadges)
+			{
+				$badges = Badge::whereBetween('level_requirement', [$this->level + 1, $newLevel])->pluck('id');
+				$this->badges()->syncWithoutDetaching($badges);
+			}
 			$this->level = $newLevel;
 
 			$this->save(); // Save the updated level

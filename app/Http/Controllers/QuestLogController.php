@@ -27,9 +27,11 @@ class QuestLogController extends Controller
 
 		// Eager load quest log entries with associated quest data
 		$acceptedQuests = auth()->user()->questLogs()->where('status', 'Accepted')->with('quest')->get();
-		$completedQuests = auth()->user()->questLogs()->where('status', 'Completed')->with('quest')->get();
+		$completedQuests = auth()->user()->questLogs()->where('status', 'Completed')->with(['quest', 'ribbonAward'])->get();
+		$bonusWaiting = (int) $user->level === 0 && $acceptedQuests->isEmpty() && $completedQuests->isEmpty()
+			&& \App\Models\RibbonAward::pending()->where('ribbon_awards.user_id', $user->id)->where('xp', '>', 0)->exists();
 
-		return view('quest-logs.quest-log', compact('acceptedQuests', 'completedQuests', 'user'));
+		return view('quest-logs.quest-log', compact('acceptedQuests', 'completedQuests', 'user', 'bonusWaiting'));
 	}
 
 	public function indexForUser(User $user, Request $request): View

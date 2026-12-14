@@ -12,6 +12,9 @@
 			@if($questLog->xp_bonus > 0)
 				({{ $questLog->xp_awarded }} + {{ $questLog->xp_bonus }} bonus xp)
 			@endif
+			@if ($questLog->status === 'Completed' && $questLog->ribbonAward)
+				({{ $questLog->ribbonAward->event_name }})
+			@endif
 		</span>
 
 	</div>

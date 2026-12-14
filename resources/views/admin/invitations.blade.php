@@ -32,7 +32,7 @@
 			<thead>
 				<tr>
 					<th>Recipient</th><th>Origin</th><th>Status</th>
-					<th>Issued</th><th>Expires</th><th>Accepted</th><th>Actions</th>
+					<th>Pending XP</th><th>Issued</th><th>Expires</th><th>Accepted</th><th>Actions</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -41,6 +41,7 @@
 						<td>{{ $invitation->email }}</td>
 						<td>{{ $invitation->origin === 'signup' ? 'Signup' : 'Hero' }}</td>
 						<td>{{ $invitation->invitation_status }}</td>
+						<td>{{ $invitation->pending_xp }}</td>
 						<td>{{ $invitation->issued_at }}</td>
 						<td>{{ $invitation->expires_at }}</td>
 						<td>{{ $invitation->accepted_at ?? '—' }}</td>
@@ -65,7 +66,7 @@
 						</td>
 					</tr>
 				@empty
-					<tr><td colspan="7">No matching invitations.</td></tr>
+					<tr><td colspan="8">No matching invitations.</td></tr>
 				@endforelse
 			</tbody>
 		</table>

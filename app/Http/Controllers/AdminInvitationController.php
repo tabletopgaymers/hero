@@ -34,6 +34,13 @@ class AdminInvitationController extends Controller
 		$invitations = Invitation::inEnvironment()
 			->leftJoin('users', 'users.email', '=', 'invitations.email')
 			->select(['invitations.id', 'invitations.email', 'origin', 'issued_at', 'expires_at', 'accepted_at'])
+			->selectSub(\Illuminate\Support\Facades\DB::table('ribbon_awards')
+				->join('ribbon_recipients', 'ribbon_recipients.id', '=', 'ribbon_awards.recipient_id')
+				->where('ribbon_recipients.environment_key', Invitation::environmentKey())
+				->whereColumn('ribbon_recipients.email', 'invitations.email')
+				->where(fn ($query) => $query->whereNull('ribbon_awards.user_id')
+					->orWhereColumn('ribbon_awards.user_id', 'invitations.user_id'))
+				->whereNull('quest_log_id')->where('needs_review', false)->selectRaw('COALESCE(SUM(xp), 0)'), 'pending_xp')
 			->selectRaw("CASE
 				WHEN accepted_at IS NOT NULL THEN 'Accepted'
 				WHEN revoked_at IS NOT NULL THEN 'Revoked'

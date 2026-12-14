@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\RibbonAwards;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -27,7 +28,7 @@ class Invitation extends Model
 		return ['token' => 'encrypted', 'user_id' => 'integer', 'is_current' => 'boolean'];
 	}
 
-	private static function environmentKey(): string
+	public static function environmentKey(): string
 	{
 		return hash('sha256', app()->environment() . '|' . config('app.url'));
 	}
@@ -79,6 +80,7 @@ class Invitation extends Model
 			$user->setup_invitation_id = $current->id;
 			$user->email_verified_at = now();
 			$user->saveOrFail();
+			RibbonAwards::claim($user);
 			Password::broker()->deleteToken($user);
 
 			$current->user_id = $user->id;

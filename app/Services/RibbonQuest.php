@@ -84,6 +84,6 @@ class RibbonQuest
 	{
 		return self::history($quest)
 			->where('effective_at', '<=', $acceptedAt->copy()->utc()->format(self::UTC_FORMAT))
-			->orderByDesc('effective_at')->value('xp');
+			->sharedLock()->orderByDesc('effective_at')->value('xp');
 	}
 }

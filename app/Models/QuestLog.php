@@ -43,6 +43,11 @@ class QuestLog extends Model
 		return $this->belongsTo(Quest::class);
 	}
 
+	public function ribbonAward(): \Illuminate\Database\Eloquent\Relations\HasOne
+	{
+		return $this->hasOne(RibbonAward::class);
+	}
+
 	public function files()
 	{
 		return $this->hasMany(File::class);
