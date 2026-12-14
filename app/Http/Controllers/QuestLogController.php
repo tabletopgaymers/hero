@@ -63,6 +63,7 @@ class QuestLogController extends Controller
 			abort(403, 'Unauthorized');
 		}
 
+		abort_if($questLog->quest->isRibbon(), 403);
 		if ($questLog->quest->isHeroRegistration())
 		{
 			return redirect()->route('profile.hero-registration');
@@ -79,6 +80,7 @@ class QuestLogController extends Controller
 			abort(403, 'Unauthorized');
 		}
 
+		abort_if($questLog->quest->isRibbon(), 403);
 		if ($questLog->quest->isHeroRegistration())
 		{
 			return redirect()->route('profile.hero-registration');
@@ -156,6 +158,7 @@ class QuestLogController extends Controller
 
 	public function update(Request $request, QuestLog $questLog): RedirectResponse
 	{
+		abort_if($questLog->quest->isRibbon(), 403);
 		$isRegistration = $questLog->quest->isHeroRegistration();
 
 		if ($isRegistration)
@@ -177,9 +180,10 @@ class QuestLogController extends Controller
 				],
 			]);
 			abort_if(
-				$request->filled('quest_id') && Quest::heroRegistration()->whereKey($request->input('quest_id'))->exists(),
+				$request->filled('quest_id') && Quest::whereKey($request->input('quest_id'))
+					->where(fn ($query) => $query->heroRegistration()->orWhere('system_key', Quest::RIBBON_KEY))->exists(),
 				403,
-				'Quest logs cannot be moved to Hero Registration.',
+				'Quest logs cannot be moved to system quests.',
 			);
 			$data = $request->all();
 		}
@@ -291,7 +295,7 @@ class QuestLogController extends Controller
 			abort(403, 'Unauthorized');
 		}
 
-		abort_if($questLog->quest->isHeroRegistration(), 403, 'Hero Registration cannot be dropped.');
+		abort_if($questLog->quest->isHeroRegistration() || $questLog->quest->isRibbon(), 403, 'System quests cannot be dropped.');
 
 		/*$validatedData = $request->validate([
 			'feedback' => 'nullable|string',
@@ -318,7 +322,7 @@ class QuestLogController extends Controller
 			abort(403, 'Unauthorized');
 		}
 
-		abort_if($questLog->quest->isHeroRegistration(), 403, 'Hero Registration cannot be dropped.');
+		abort_if($questLog->quest->isHeroRegistration() || $questLog->quest->isRibbon(), 403, 'System quests cannot be dropped.');
 
 		return view('quest-logs.drop-confirm', compact('questLog'));
 	}

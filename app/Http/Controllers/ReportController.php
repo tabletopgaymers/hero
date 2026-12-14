@@ -14,7 +14,7 @@ class ReportController extends Controller
 		$user = $request->user();
 
 		// Fetch data
-		$quests = Quest::leftJoin('quest_logs', 'quests.id', '=', 'quest_logs.quest_id')
+		$quests = Quest::playerVisible()->leftJoin('quest_logs', 'quests.id', '=', 'quest_logs.quest_id')
 			->select(
 				'quests.id',
 				'quests.title',

@@ -9,8 +9,10 @@
 				@if (auth()->user()->hasRole('manager'))
 					<a href="{{ route('quests.quest-logs', $quest) }}" class="tg-button-orange">View Quest Logs</a>
 				@endif
-				<a href="{{ route('quests.duplicate', $quest) }}" class="tg-button-orange">Duplicate Quest</a>
-				@unless ($quest->isHeroRegistration())
+				@unless ($quest->isRibbon())
+					<a href="{{ route('quests.duplicate', $quest) }}" class="tg-button-orange">Duplicate Quest</a>
+				@endunless
+				@unless ($quest->isHeroRegistration() || $quest->isRibbon())
 					<a href="{{ route('quests.confirm-delete', $quest) }}" class="tg-button-red">Delete Quest</a>
 				@endunless
 			</nav>

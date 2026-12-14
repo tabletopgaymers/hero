@@ -4,6 +4,7 @@
 	</x-slot>
 	@php
 		$user = auth()->user();
+		$isRibbon = $quest->isRibbon();
 		$isRegistration = $quest->isHeroRegistration();
 		$questLog = $isRegistration
 			? $quest->registrationLogFor($user)
@@ -120,7 +121,7 @@
 
 				<div class="p-0"> {{-- BUTTONS: BEGIN --}}
 
-					@if((!$questLog && ($userLevel > 0 || $questLevel == 0)) || $questDropped || ($isRegistration && !$questAccepted && !$questCompleted))
+					@if(!$isRibbon && ((!$questLog && ($userLevel > 0 || $questLevel == 0)) || $questDropped || ($isRegistration && !$questAccepted && !$questCompleted)))
 						<form action="{{ route('quests.accept', $quest->id) }}" method="POST">
 							@csrf
 							<div class="mx-auto">
@@ -133,20 +134,22 @@
 						<div class="mx-auto">
 							<a href="{{ route('quests.edit', $quest->id) }}" class="tg-button-orange">Edit Quest</a>
 						</div>
+						@unless($isRibbon)
 						<div class="mx-auto">
 							<a href="{{ route('quests.duplicate', $quest) }}" class="tg-button-orange">Duplicate Quest</a>
 						</div>
+						@endunless
 						<div class="mx-auto">
 							<a href="{{ route('quests.quest-logs', $quest) }}" class="tg-button-orange">View Quest Logs</a>
 						</div>
-						@unless($isRegistration)
+						@unless($isRegistration || $isRibbon)
 							<div class="mx-auto">
 								<a href="{{ route('quests.confirm-delete', $quest->id) }}" class="tg-button-red">Delete Quest</a>
 							</div>
 						@endunless
 					@endif
 
-					@if($questAccepted && !$isRegistration)
+					@if($questAccepted && !$isRegistration && !$isRibbon)
 						<div class="mx-auto">
 							<a href="{{ route('quest-log.complete-form', $questLog) }}" class="tg-button-green">Complete Quest</a>
 						</div>
@@ -178,7 +181,7 @@
 
 						<div class="flex justify-between items-center">
 							<h3>Your Feedback</h3>
-							@unless($isRegistration)
+							@unless($isRegistration || $isRibbon)
 								<span><a href="{{ route('quest-log.complete-form', $questLog) }}" class="tg-button-gray">Edit</a></span>
 							@endunless
 						</div>
@@ -190,7 +193,7 @@
 
 						<div class="flex justify-between items-center">
 							<h3>Your Uploads</h3>
-							@unless($isRegistration)
+							@unless($isRegistration || $isRibbon)
 								<span><a href="{{ route('quest-log.complete-form', $questLog) }}" class="tg-button-gray">Edit</a></span>
 							@endunless
 						</div>

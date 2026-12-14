@@ -12,6 +12,7 @@ class Quest extends Model
 {
 	use HasFactory;
 
+	public const RIBBON_KEY = 'signup-ribbon';
 	public const HERO_REGISTRATION_KEY = 'hero-registration';
 	public const HERO_REGISTRATION_XP = 10;
 	public const LEGACY_HERO_REGISTRATION_TITLES = ['Hero Registration', 'Complete Your Hero Registration'];
@@ -46,6 +47,27 @@ class Quest extends Model
 		'file_paths' => 'array', // Cast file_paths as an array
 	];
 
+	public function isRibbon(): bool
+	{
+		return $this->system_key === self::RIBBON_KEY;
+	}
+
+	public function isHiddenRibbon(): bool
+	{
+		return $this->isRibbon() && (config('services.signup.ribbon_visible') !== true || $this->status !== 'Active');
+	}
+
+	public function scopePlayerVisible(Builder $query): Builder
+	{
+		return $query->where(function (Builder $visible) {
+			$visible->whereNull('quests.system_key')->orWhere('quests.system_key', '!=', self::RIBBON_KEY);
+			if (config('services.signup.ribbon_visible') === true)
+			{
+				$visible->orWhere('quests.status', 'Active');
+			}
+		});
+	}
+
 	public function scopeHeroRegistration(Builder $query): Builder
 	{
 		// A keyed quest takes precedence over a matching legacy row in every query.
@@ -76,6 +98,11 @@ class Quest extends Model
 	// Staff saves and reviews must not send an unfinished Hero into a locked player page.
 	public function staffRouteFor(User $editor): string
 	{
+		if ($this->isRibbon())
+		{
+			return 'quests.edit';
+		}
+
 		$registration = static::availableRegistration()->first();
 		return $registration && ($registration->is($this) || $registration->registrationLogFor($editor)?->status === 'Completed')
 			? 'quests.show' : 'quests.edit';

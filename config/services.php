@@ -35,6 +35,10 @@ return [
 		],
 	],
 
+	'signup' => [
+		'ribbon_visible' => env('HERO_RIBBON_QUEST_VISIBLE', false),
+	],
+
 	'turnstile' => [
 		'site_key' => env('TURNSTILE_SITE_KEY'),
 		'secret_key' => env('TURNSTILE_SECRET_KEY'),

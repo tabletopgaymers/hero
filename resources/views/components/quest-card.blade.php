@@ -16,9 +16,11 @@
 
 	</div>
 
-	<div class="mt-4 flex justify-between">
-		<a href="{{ route('quests.show', $quest->id) }}" class="px-4 py-2 bg-seance-600 hover:bg-seance-700 text-white rounded-md">
-			View Quest
-		</a>
-	</div>
+	@unless ($quest->isHiddenRibbon())
+		<div class="mt-4 flex justify-between">
+			<a href="{{ route('quests.show', $quest->id) }}" class="px-4 py-2 bg-seance-600 hover:bg-seance-700 text-white rounded-md">
+				View Quest
+			</a>
+		</div>
+	@endunless
 </div>

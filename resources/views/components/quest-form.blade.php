@@ -1,4 +1,5 @@
 @php
+	$isRibbon = $quest?->isRibbon();
 	$isRegistration = $quest?->isHeroRegistration();
 	$fixedLegacyTitle = $isRegistration && $quest->system_key === null;
 @endphp
@@ -61,6 +62,7 @@
 				@enderror
 			</div>
 
+			@unless($isRibbon)
 			<div>
 				<label for="feedback_text" class="field-label">Feedback Text</label>
 				(optional, shown on the complete quest screen)
@@ -70,7 +72,8 @@
 				@enderror
 			</div>
 
-			@unless($isRegistration)
+			@endunless
+			@unless($isRegistration || $isRibbon)
 			<div>
 				<label for="feedback_type" class="field-label field-required">Feedback Type</label>
 				(hide – don't allow any feedback, required - require feedback to complete)
@@ -106,6 +109,11 @@
 					</dl>
 					<p>Heroes complete this quest once through the Hero Registration form. Category, dates, notifications, and attachments are fixed.</p>
 				</div>
+			@elseif($isRibbon)
+				<p class="mb-4">Ribbon rewards apply to registrations accepted from the time you save. Earlier registrations keep their original XP.</p>
+				@if (config('services.signup.ribbon_visible') !== true)
+					<p class="mb-4">Launch visibility is off. Even an Active quest stays hidden from players.</p>
+				@endif
 			@else
 			<div>
 				<label for="min_level" class="field-label field-required">Level</label>
@@ -116,6 +124,8 @@
 				@enderror
 			</div>
 
+			@endif
+			@unless($isRegistration)
 			<div>
 				<label for="xp" class="field-label field-required">XP</label>
 				(automatically awarded)
@@ -126,8 +136,9 @@
 				@enderror
 			</div>
 
-			@endif
+			@endunless
 
+			@unless($isRibbon)
 			<div>
 				<label for="bonus_xp_text" class="field-label">Bonus XP Instructions</label>
 				<textarea id="bonus_xp_text" name="bonus_xp_text" class="mt-1 p-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 text-sm"
@@ -137,7 +148,8 @@
 				@enderror
 			</div>
 
-			@unless($isRegistration)
+			@endunless
+			@unless($isRegistration || $isRibbon)
 			<div>
 				<label for="category_id" class="field-label field-required">Category</label>
 				<select name="category_id" id="category_id" class="mt-1 p-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
@@ -202,6 +214,8 @@
 			<button type="button" id="add-file" class="mt-2 text-seance-600 hover:text-seance-700">Add Another File</button>
 
 
+			@endunless
+			@unless($isRegistration)
 			<div>
 				<label for="status" class="field-label field-required">Status</label>
 				<select name="status" id="status" class="mt-1 p-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
@@ -229,7 +243,7 @@
 	</div>
 </form>
 
-@unless($isRegistration)
+@unless($isRegistration || $isRibbon)
 <script>
 	const addFileButton = document.getElementById('add-file');
 	const fileUploads = document.getElementById('file-uploads');

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\RibbonQuest;
 use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Inspiring;
@@ -24,6 +25,13 @@ Artisan::command('hero:check-readiness', function () {
 
 	$this->info('Hero database ready.');
 })->purpose('Verify the migrated Hero database is reachable through the writer');
+
+Artisan::command('hero:setup-ribbon-quest', function (): int {
+	$quest = RibbonQuest::setup();
+	$this->info('Ribbon quest ready. Staff editor: ' . route('quests.edit', $quest, false));
+
+	return Command::SUCCESS;
+})->purpose('Provision the Signup ribbon quest and its initial reward without resetting edits');
 
 Artisan::command('hero:bootstrap-admin', function(): int
 {

@@ -6,6 +6,7 @@ use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Quest;
 use App\Models\User;
+use App\Services\RibbonQuest;
 use App\Rules\ExcludeMimes;
 use App\Rules\ExplodeTrim;
 use Illuminate\Http\RedirectResponse;
@@ -46,7 +47,7 @@ class QuestController extends Controller implements HasMiddleware
 			return view('quests.index', compact('registration', 'status'));
 		}
 
-		$query = Quest::with('category');
+		$query = Quest::playerVisible()->with('category');
 
 		// Filtering by Category
 		if ($request->filled('category'))
@@ -165,6 +166,7 @@ class QuestController extends Controller implements HasMiddleware
 	 */
 	public function show(Quest $quest): View
 	{
+		abort_if($quest->isHiddenRibbon(), 404);
 		return view('quests.show', compact('quest'));
 	}
 
@@ -195,6 +197,21 @@ class QuestController extends Controller implements HasMiddleware
 	 */
 	public function update(Request $request, Quest $quest): RedirectResponse
 	{
+		if ($quest->isRibbon())
+		{
+			RibbonQuest::update($quest, $request->validate([
+				'title' => 'required|string|max:255',
+				'intro_text' => 'required|string',
+				'accept_text' => 'nullable|string',
+				'directions_text' => 'required|string',
+				'complete_text' => 'nullable|string',
+				'status' => 'required|in:Draft,Active,Archived',
+				'xp' => 'required|integer|min:1|max:2147483647',
+			]));
+
+			return $this->questUpdated($quest);
+		}
+
 		if ($quest->isHeroRegistration())
 		{
 			$rules = [
@@ -281,7 +298,7 @@ class QuestController extends Controller implements HasMiddleware
 	 */
 	public function destroy(Request $request, Quest $quest): RedirectResponse|View
 	{
-		abort_if($quest->isHeroRegistration(), 403, 'Hero Registration is a required system quest.');
+		abort_if($quest->isHeroRegistration() || $quest->isRibbon(), 403, 'This system quest cannot be deleted.');
 
 		if ($request->isMethod('DELETE'))
 		{
@@ -306,6 +323,8 @@ class QuestController extends Controller implements HasMiddleware
 	// QuestController.php
 	public function accept(Quest $quest): RedirectResponse
 	{
+		// Ribbon acceptance needs event-aware handling. Never use ordinary repeat limits.
+		abort_if($quest->isRibbon(), 403);
 		$user = auth()->user();
 
 		if ($quest->isHeroRegistration())
@@ -373,6 +392,7 @@ class QuestController extends Controller implements HasMiddleware
 
 	public function duplicate(Quest $quest)
 	{
+		abort_if($quest->isRibbon(), 403);
 		$duplicateQuest = $quest->replicate(['system_key']); // Create a copy of the Quest model
 		$duplicateQuest->title .= ' (COPY)';   // Add "(COPY)" to the title
 
