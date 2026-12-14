@@ -10,6 +10,7 @@ use Illuminate\Validation\ValidationException;
 class TurnstileVerification
 {
 	public const FIELD = 'cf-turnstile-response';
+	public const ACTION = 'register';
 	private const UNAVAILABLE = 'The security check is temporarily unavailable. Please try again.';
 	private const RETRY = 'The security check did not pass. Complete the new check and try again.';
 
@@ -67,7 +68,8 @@ class TurnstileVerification
 
 		$success = is_array($result) ? ($result['success'] ?? null) : null;
 		if ($success === true
-			&& ($this->isLocal() || ($result['hostname'] ?? null) === $this->expectedHostname()))
+			&& ($this->isLocal() || ($result['hostname'] ?? null) === $this->expectedHostname())
+			&& $this->matchesAction($result))
 		{
 			return;
 		}
@@ -79,6 +81,19 @@ class TurnstileVerification
 			|| in_array('missing-input-secret', $codes, true);
 
 		throw ValidationException::withMessages([self::FIELD => $unavailable ? self::UNAVAILABLE : self::RETRY]);
+	}
+
+	private function matchesAction(array $result): bool
+	{
+		if (array_key_exists('action', $result))
+		{
+			return $result['action'] === self::ACTION;
+		}
+
+		// Cloudflare's public test responses may omit the action.
+		return $this->isLocal()
+			&& in_array(config('services.turnstile.site_key'), self::TEST_SITE_KEYS, true)
+			&& in_array(config('services.turnstile.secret_key'), self::TEST_SECRET_KEYS, true);
 	}
 
 	private function isLocal(): bool

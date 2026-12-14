@@ -28,7 +28,7 @@ class RegistrationTest extends TestCase
 			'services.turnstile.secret_key' => 'synthetic-secret-key',
 		]);
 		Http::preventStrayRequests()->fake([
-			'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response(['success' => true]),
+			'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response(['success' => true, 'action' => 'register']),
 		]);
 	}
 
