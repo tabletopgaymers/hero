@@ -7,6 +7,10 @@
 
 		<form method="POST" action="{{ route('sign-in') }}" class="space-y-4" data-deploy-login="hero">
 			@csrf
+			@if (in_array(config('app.env'), ['stage', 'production'], true))
+				<input type="hidden" name="peek_app_enabled" value="true">
+				<input type="hidden" name="peek_app_id" value="hero">
+			@endif
 
 			{{-- Email Input --}}
 			<div>
