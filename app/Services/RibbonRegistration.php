@@ -7,12 +7,25 @@ use App\Models\OnboardingLink;
 use App\Models\Quest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class RibbonRegistration
 {
+	public static function signupOrigin(Request $request): ?string
+	{
+		[$hero, $signup] = match (app()->environment()) {
+			'local' => ['https://tg-hero.test', 'https://tg-signup.test'],
+			'production' => ['https://hero.tabletopgaymers.org', 'https://signup.tabletopgaymers.org'],
+			default => [null, null],
+		};
+
+		return $hero !== null && config('app.url') === $hero && config('services.signup.origin') === $signup
+			&& $request->getSchemeAndHttpHost() === $hero ? $signup : null;
+	}
+
 	private static function caller(): string
 	{
 		// The single Signup caller survives bearer rotation, but never an environment change.

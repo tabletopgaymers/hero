@@ -25,9 +25,7 @@ class RibbonRegistrationController extends Controller
 		{
 			$key = config('services.signup.api_key');
 			if (config('services.signup.api_enabled') !== true || !is_string($key) || !preg_match('~\A[A-Za-z0-9._+/\x7e-]+=*\z~', $key)
-				|| !app()->environment('local') || config('app.url') !== 'https://tg-hero.test'
-				|| config('services.signup.origin') !== 'https://tg-signup.test'
-				|| $request->getSchemeAndHttpHost() !== config('app.url'))
+				|| RibbonRegistration::signupOrigin($request) === null)
 			{
 				return $this->problem(503, 'temporarily_unavailable', $headers);
 			}

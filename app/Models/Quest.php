@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\RibbonRegistration;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -54,14 +55,8 @@ class Quest extends Model
 
 	public static function ribbonEntryUrl(): ?string
 	{
-		// Only the local pair is approved. Never forward an arbitrary configured URL.
-		if (config('services.signup.ribbon_visible') === true && app()->environment('local')
-			&& config('app.url') === 'https://tg-hero.test' && config('services.signup.origin') === 'https://tg-signup.test')
-		{
-			return 'https://tg-signup.test/?source=hero';
-		}
-
-		return null;
+		$origin = config('services.signup.ribbon_visible') === true ? RibbonRegistration::signupOrigin(request()) : null;
+		return $origin === null ? null : $origin . '/?source=hero';
 	}
 
 	public function genericRibbonLogFor(User $hero): ?QuestLog
