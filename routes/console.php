@@ -3,6 +3,7 @@
 use App\Services\RibbonAwards;
 use App\Models\User;
 use App\Services\RibbonQuest;
+use App\Services\RibbonRegistration;
 use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Inspiring;
@@ -11,11 +12,23 @@ use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Role;
 
-Illuminate\Support\Facades\Schedule::call(fn () => App\Services\RibbonRegistration::clearExpiredResults())
-	->name('hero:expire-ribbon-replays')->hourly()
-	->when(fn () => filled(config('services.signup.origin')) && Illuminate\Support\Facades\Schema::hasTable('ribbon_requests'));
+$canExpireRibbonReplays = fn (): bool => filled(config('services.signup.origin')) && Schema::hasTable('ribbon_requests');
+
+Artisan::command('hero:expire-ribbon-replays', function () use ($canExpireRibbonReplays): int {
+	if (!$canExpireRibbonReplays()) {
+		$this->error('Ribbon replay cleanup requires a Signup origin and the ribbon_requests table.');
+
+		return Command::FAILURE;
+	}
+
+	RibbonRegistration::clearExpiredResults();
+
+	return Command::SUCCESS;
+})->purpose('Clear expired Signup ribbon replay results')
+	->hourly()->name('hero:expire-ribbon-replays')->when($canExpireRibbonReplays);
 
 Artisan::command('inspire', function()
 {
