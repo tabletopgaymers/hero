@@ -2,12 +2,14 @@
 
 use App\Http\Middleware\EnsureCurrentSetup;
 use App\Http\Middleware\LevelUpNotificationMiddleware;
+use App\Http\PrivateResponse;
 use App\Services\TurnstileVerification;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Support\Env;
 
 $app = Application::configure(basePath: dirname(__DIR__))
@@ -32,7 +34,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
 	->withExceptions(function(Exceptions $exceptions)
 	{
 		$exceptions->dontFlash([TurnstileVerification::FIELD, 'token']);
+		$exceptions->dontReportWhen(fn (Throwable $e) => PrivateResponse::suppressReport());
+		$exceptions->respond(fn ($response, $e, $request) => PrivateResponse::protect($request, $response, true));
 	})->create();
+
+$app['events']->listen(RequestHandled::class, function (RequestHandled $event) {
+	PrivateResponse::protect($event->request, $event->response);
+});
 
 // Stop a stale cache from entering or leaving Stage before providers can act.
 $app->afterBootstrapping(LoadConfiguration::class, function (Application $app): void {
