@@ -244,7 +244,15 @@
 					@endif
 
 					@if ($questAccepted || $isEditor || $questCompleted)
-						{!! $quest->directions_text !!}
+						@if (!$quest->hasManualSignupLink($quest->directions_text))
+							{!! $quest->directions_text !!}
+						@elseif ($questCompleted)
+							<p>Your ribbon registration is complete. No further action is needed.</p>
+						@elseif ($questAccepted)
+							<p>Use the Register a Ribbon button and enter the same email address you verified in Hero. Hero completes this quest automatically when Signup accepts your registration.</p>
+						@else
+							<p>Accept the quest to see the Register a Ribbon button.</p>
+						@endif
 					@endif
 
 					@if ($questCompleted || $isEditor || $questCompleted)

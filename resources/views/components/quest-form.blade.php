@@ -47,6 +47,9 @@
 			<div>
 				<label for="directions_text" class="field-label field-required">Directions</label>
 				(required, shown <strong>after</strong> they accept)
+				@if ($isRibbon && $quest->hasManualSignupLink(old('directions_text', $quest->directions_text)))
+					<p>These directions link directly to Signup. Players see instructions for the Register a Ribbon button instead. Remove the link and save to show your custom directions.</p>
+				@endif
 				<textarea id="directions_text" name="directions_text" class="tinymce-full mt-1 rounded-md shadow-sm focus:ring-seance-500 focus:border-seance-500 h-64">{!! old('directions_text', $quest->directions_text ?? '') !!}</textarea>
 				@error('directions_text')
 				<p class="error-message">{{ $message }}</p>

@@ -53,6 +53,26 @@ class Quest extends Model
 		return $this->system_key === self::RIBBON_KEY;
 	}
 
+	public function hasManualSignupLink(?string $directions): bool
+	{
+		if (!$this->isRibbon() || !filled($directions))
+		{
+			return false;
+		}
+
+		$html = new \DOMDocument();
+		$html->loadHTML($directions, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+		foreach ($html->getElementsByTagName('a') as $link)
+		{
+			if (preg_match('~^(?:https?:)?//(?:signup\.tabletopgaymers\.org|tg-signup\.test)/?$~i', trim($link->getAttribute('href'))))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	public static function ribbonEntryUrl(): ?string
 	{
 		$origin = config('services.signup.ribbon_visible') === true ? RibbonRegistration::signupOrigin(request()) : null;
